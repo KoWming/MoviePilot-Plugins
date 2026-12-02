@@ -18,7 +18,7 @@ class NoProxy(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/noproxy.png"
     # 插件版本
-    plugin_version = "1.1.1"
+    plugin_version = "1.1.2"
     # 插件作者
     plugin_author = "KoWming"
     # 作者主页
@@ -220,7 +220,7 @@ class NoProxy(_PluginBase):
             return
 
         try:
-            from app.utils.http import RequestUtils, AsyncRequestUtils
+            from app.utils.http import AsyncRequestUtils, RequestUtils, cookie_parse
         except Exception as err:
             logger.error(f"直连模式: 导入 HTTP 工具失败: {err}")
             return
@@ -245,6 +245,10 @@ class NoProxy(_PluginBase):
                 request_kwargs.setdefault("timeout", getattr(instance, "_timeout", 20))
                 request_kwargs.setdefault("verify", False)
                 request_kwargs.setdefault("stream", False)
+                request_cookies = request_kwargs.get("cookies")
+                if isinstance(request_cookies, str):
+                    # 站点配置的 Cookie 以字符串保存，requests 请求准备阶段只接受字典或 CookieJar
+                    request_kwargs["cookies"] = cookie_parse(request_cookies)
                 request_kwargs["proxies"] = {}
                 cls._log_debug(
                     f"直连模式: 同步直连请求参数 timeout={request_kwargs.get('timeout')}, "
@@ -301,6 +305,14 @@ class NoProxy(_PluginBase):
                 if cls._debug_log:
                     logger.info(f"直连模式: 异步直连 -> {method.upper()} {url}")
 
+                instance_cookies = getattr(instance, "_cookies", None)
+                if isinstance(instance_cookies, str):
+                    instance_cookies = cookie_parse(instance_cookies)
+                request_cookies = kwargs.get("cookies")
+                if isinstance(request_cookies, str):
+                    # 异步客户端同样不接受 Cookie 字符串，先归一化为字典再交给传输层
+                    kwargs["cookies"] = cookie_parse(request_cookies)
+
                 make_request_func = getattr(instance, "_make_request", None)
                 if callable(make_request_func):
                     try:
@@ -312,7 +324,7 @@ class NoProxy(_PluginBase):
                             timeout=cls._normalize_httpx_timeout(getattr(instance, "_timeout", 20)),
                             verify=False,
                             follow_redirects=True,
-                            cookies=getattr(instance, "_cookies", None),
+                            cookies=instance_cookies,
                             trust_env=False,
                         ) as tmp_client:
                             return await make_request_func(tmp_client, method, url, raise_exception, **kwargs)
@@ -334,7 +346,7 @@ class NoProxy(_PluginBase):
                                     timeout=cls._normalize_httpx_timeout(getattr(instance, "_timeout", 20)),
                                     verify=False,
                                     follow_redirects=True,
-                                    cookies=getattr(instance, "_cookies", None),
+                                    cookies=instance_cookies,
                                     trust_env=False,
                                 ) as compat_client:
                                     return await make_request_func(compat_client, method, url, raise_exception, **kwargs)

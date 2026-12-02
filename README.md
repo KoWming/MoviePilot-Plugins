@@ -30,7 +30,7 @@ MoviePilot第三方插件库，提供了一系列实用的插件来增强MoviePi
 | 18 | [🌞 Sun-Panel助手 (SpanelHelper)](#18--sun-panel助手-spanelhelper) | v1.2 | 同步MP中已启用的站点到Sun-Panel指定分组 | 工具 |
 | 19 | [🚀 Vue-网络测速 (AutoSpeed)](#19--vue-网络测速-autospeed) | v1.1.0 | 使用Speedtest.net定时自动测速，支持手动触发，记录历史趋势 | 网络 |
 | 20 | [🌾 Vue-拾刻农场 (SkitFarm)](#20--vue-拾刻农场-skitfarm) | v1.1.1 | 支持Skit站点一键收获、种植、养殖，定时自动化任务 | 站点 |
-| 21 | [🌐 直连模式 (NoProxy)](#21--直连模式-noproxy) | v1.1.1 | 对指定域名的请求强制直连，绕过 MoviePilot 全局代理 | 网络 |
+| 21 | [🌐 直连模式 (NoProxy)](#21--直连模式-noproxy) | v1.1.2 | 对指定域名的请求强制直连，绕过 MoviePilot 全局代理 | 网络 |
 | 22 | [📥 Vue-PTD站点导入 (PtdImporter)](#22--vue-ptd站点导入-ptdimporter) | v1.0.1 | 上传 PTD 备份并按 MoviePilot 标准站点批量导入/更新 | 站点,工具 |
 | 23 | [🛜 中兴问天Hosts (ZTEHosts)](#23--中兴问天hosts-ztehosts) | v1.0 | 定时将本地Hosts同步至中兴问天路由自定义Hosts | 网络 |
 | 24 | [🦆 Vue-光鸭云盘储存 (GuangyaDisk)](#24--vue-光鸭云盘储存-guangyadisk) | v1.1.2 | 使存储支持光鸭云盘 | 存储,工具 |
@@ -502,7 +502,7 @@ MoviePilot第三方插件库，提供了一系列实用的插件来增强MoviePi
 ### 21. 🌐 直连模式 (NoProxy)
 
 <details>
-<summary><b>v1.1.1</b> · 网络 · <i>对指定域名的请求强制直连，绕过 MoviePilot 全局代理</i></summary>
+<summary><b>v1.1.2</b> · 网络 · <i>对指定域名的请求强制直连，绕过 MoviePilot 全局代理</i></summary>
 
 - **功能**：对指定域名的请求强制直连，绕过 MoviePilot 全局代理。
 - **标签**：网络
@@ -514,6 +514,7 @@ MoviePilot第三方插件库，提供了一系列实用的插件来增强MoviePi
   - ♻️ 支持热切换，启用或禁用后补丁实时注入或回滚
   - 🧩 适用于全局代理环境下少量站点仍需直连的场景
 - **更新说明**：
+  - v1.1.2: 修复直连补丁未将字符串 Cookie 转为字典，导致 Cookie 认证站点用户数据刷新失败的问题。
   - v1.1.1: 修复日志输出问题。
   - v1.1.0: 新增兼容模式开关；修复 bridge 网络场景下直连可能仍受环境代理影响的问题；新增真正的 debug 日志输出；优化设置界面与使用说明。
   - v1.0.0: 初始版本：支持对 MP_SERVER_HOST 和额外配置主机强制直连，支持通配符域名匹配，绕过 MoviePilot 全局代理。
