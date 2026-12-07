@@ -203,6 +203,7 @@
     "author": "KoWming",
     "level": 1,
     "v2": true,
+    "v3": false,
     "release": true,
     "history": {
       "v2.1": "优化深色模式UI，优化代码结构。",

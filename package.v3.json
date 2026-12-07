@@ -59,6 +59,20 @@
       "v3.0.0": "迁移至 V3：腾讯视频、哔哩哔哩、CCTV、芒果TV、Bangumi 每日放送与咪咕视频改用 DDSRem-Dev 的 plugins.v3 实现，并新增聚合 LLL001a 的爱奇艺探索；媒体身份统一为 media_source 与原生 media_id，探索源登记与返回结果同源；数据源接口返回统一 Response 封套；各探索源配置与数据按模块前缀隔离，不再共用媒体身份缓存；探索源以普通模块挂载，事件、媒体识别与定时服务由聚合插件统一分派；腾讯视频、芒果TV 与爱奇艺筛选 UI 改为懒加载，避免插件初始化时串行请求；爱奇艺 Cookie 自动获取与定时刷新由宿主调度器执行。"
     }
   },
+  "RackNerdServer": {
+    "name": "RackNerd 服务器状态",
+    "description": "显示 RackNerd VPS 的运行状态与资源占用。",
+    "labels": "监控,服务器",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/RackNerdServer.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "首个 V3 版本：定时采集 RackNerd 服务器电源状态与流量、硬盘、内存占用，提供紧凑双栏详情页与无边框自适应仪表板展示（支持状态呼吸动画与主动刷新），支持隐私模式掩码主机名与 IP，采集失败保留上一次成功快照。"
+    }
+  },
   "NovahdFram": {
     "name": "Vue-魔力农场",
     "description": "支持 NovaHD 魔力农场一键收获、种植、养殖，定时自动化任务。",
@@ -311,6 +325,20 @@
     "system_version": ">=3.0.0",
     "history": {
       "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，移除已淘汰的 pytz 与私有调度器，立即运行一次接入宿主调度 SDK 并同步复位内存开关状态；通知类型切换为 MessageType，表单固定使用 VCronField；IPv4/IPv6 校验改用标准库 ipaddress，单个订阅临时请求失败时保留上次有效订阅区块并完整保留 CustomHosts 其余配置字段。"
+    }
+  },
+  "NATdetect": {
+    "name": "NAT类型检测",
+    "description": "检测MP所在环境的网络NAT类型。",
+    "labels": "站点",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/natdetect.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，两个检测接口显式声明类型化 Response 模型并改用 Bearer 鉴权与宿主注入的 window.MoviePilotAPI 客户端（移除前端明文 API 令牌内联与未转义 HTML 拼接）；同步 UDP STUN 探测下沉至工作线程避免阻塞宿主事件循环，修复 Vuetify 3 下拉框取值、跨分块结果解析及全局深色样式污染问题，任务与日志按实例隔离并在停用时主动取消清理。"
     }
   }
 }

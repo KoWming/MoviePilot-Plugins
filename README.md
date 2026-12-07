@@ -6,7 +6,7 @@ MoviePilot第三方插件库，提供了一系列实用的插件来增强MoviePi
 
 ## 📦 插件列表
 
-共 **27** 个插件：
+共 **28** 个插件：
 
 | 序号 | 插件名称 | 版本 | 功能描述 | 标签 |
 |------|----------|------|----------|------|
@@ -37,6 +37,7 @@ MoviePilot第三方插件库，提供了一系列实用的插件来增强MoviePi
 | 25 | [🖼️ Vue-Zpic图床 (Zpic)](#25-%EF%B8%8F-vue-zpic图床-zpic) | v1.0.1 | 上传、阅览、管理 Zpic 图床 | 图片,工具 |
 | 26 | [🩺 Vue-PT监护室 (Savept)](#26--vue-pt监护室-savept) | v1.1.1 | 展示PT站点运行状态、病危通知与站庆预告 | 站点,工具 |
 | 27 | [🔄 MoviePilot Tools 同步 (MoviePilotTools)](#27--moviepilot-tools-同步-moviepilottools) | v1.1.0 | 为 MoviePilot-Tools 扩展提供服务端文件同步、备份管理 | 工具,同步 |
+| 28 | [🖥️ RackNerd 服务器状态 (RackNerdServer)](#28-%EF%B8%8F-racknerd-服务器状态-racknerdserver) | v3.0.0 | 显示 RackNerd VPS 的运行状态与资源占用 | 监控,服务器 |
 
 ## 🧩 插件详情
 
@@ -635,6 +636,26 @@ MoviePilot第三方插件库，提供了一系列实用的插件来增强MoviePi
 - **更新说明**：
   - v1.1.0: 新增备份管理：提供 backup/list、backup/download、backup/delete 端点，解析快照 manifest.json 并按用户分组返回；插件详情页新增备份管理页面，打开自动加载备份快照列表，支持查看文件清单、删除快照，内置拟态确认弹窗与深色模式适配。
   - v1.0.0: 初始版本：提供 upload/download/list/delete/health 文件端点，落盘插件数据目录，供 MoviePilot-Tools 扩展可选同步。
+
+</details>
+
+### 28. 🖥️ RackNerd 服务器状态 (RackNerdServer)
+
+<details>
+<summary><b>v3.0.0</b> · 监控,服务器 · <i>显示 RackNerd VPS 的运行状态与资源占用</i></summary>
+
+- **功能**：显示 RackNerd VPS 的运行状态与资源占用。
+- **标签**：监控,服务器
+- **特点**：
+  - 🖥️ 定时采集服务器电源状态（online/offline/disabled）
+  - 📊 流量、硬盘、内存占用进度展示
+  - 🌐 展示主机名、IP、操作系统与系统模板
+  - 📈 仪表板组件，默认 60 秒刷新
+  - 🛡️ 只读采集，不调用开机、重启、关机接口
+  - 🕶️ 隐私模式，隐藏主机名后缀，IP 地址只保留第一段
+  - 🔐 API Key / API Hash 仅保存在插件配置，不写入日志与接口响应
+- **更新说明**：
+  - v3.0.0: 首个 V3 版本：定时采集 RackNerd 服务器电源状态与流量、硬盘、内存占用，提供紧凑双栏详情页与无边框自适应仪表板展示（支持状态呼吸动画与主动刷新），支持隐私模式掩码主机名与 IP，采集失败保留上一次成功快照。
 
 </details>
 
