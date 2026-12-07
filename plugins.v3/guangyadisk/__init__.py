@@ -8,6 +8,10 @@ from pydantic import BaseModel
 
 from app import schemas
 from app.schemas import FileItem, StorageOperSelectionEventData, StorageQueryError
+try:
+    from app.schemas import FileItemQueryResult
+except ImportError:  # pragma: no cover - 兼容尚未引入 FileItemQueryResult 的早期 V3 宿主
+    FileItemQueryResult = None
 from app.schemas.types import ChainEventType
 from app.sdk.events import Event, eventmanager
 from app.sdk.logging import logger
@@ -77,7 +81,7 @@ class GuangyaDisk(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/GuangyaDisk.png"
     # 插件版本
-    plugin_version = "3.1.0"
+    plugin_version = "3.1.1"
     # 插件作者
     plugin_author = "KoWming"
     # 作者主页
@@ -168,9 +172,7 @@ class GuangyaDisk(_PluginBase):
 
         storage_helper = StorageHelper()
         storages = storage_helper.get_storagies()
-        if not any(
-            s.type == self._disk_name and s.name == self._disk_name for s in storages
-        ):
+        if not any(s.type == self._disk_name for s in storages):
             storage_helper.add_storage(
                 storage=self._disk_name,
                 name=self._disk_name,
@@ -611,7 +613,7 @@ class GuangyaDisk(_PluginBase):
         宿主只按本映射里登记的方法名分派（未登记的方法一律不会被调用），
         因此模块方法新增后必须同时在这里暴露。
         """
-        return {
+        module_map: Dict[str, Any] = {
             "list_files": self.list_files,
             "any_files": self.any_files,
             "download_file": self.download_file,
@@ -625,6 +627,9 @@ class GuangyaDisk(_PluginBase):
             "snapshot_storage": self.snapshot_storage,
             "storage_manage": self.storage_manage,
         }
+        if FileItemQueryResult is not None:
+            module_map["get_file_item_strict"] = self.get_file_item_strict
+        return module_map
 
     @eventmanager.register(ChainEventType.StorageOperSelection)
     def storage_oper_selection(self, event: Event):
@@ -645,15 +650,15 @@ class GuangyaDisk(_PluginBase):
         """
         if fileitem.storage != self._disk_name:
             return None
-        # 未初始化时返回 None（未接管）。不能返回 []：宿主把 [] 当成「目录确实为空」的
-        # 权威结论，清理流程会据此判定并删除目录；None 才是「无法确认」。
+        # 未初始化或分页查询失败时返回 None（无法确认）。不能返回 []：宿主把 [] 当成
+        # 「目录确实为空」的权威结论，清理流程会据此判定并删除目录；None 才是「无法确认」。
         if not self._guangya_api:
             return None
 
         result: List[schemas.FileItem] = []
 
         def _walk(_item: FileItem, _recursion: bool = False):
-            items = self._guangya_api.list(_item)
+            items = self._guangya_api.list_strict(_item)
             if not items:
                 return
             if _recursion:
@@ -665,7 +670,11 @@ class GuangyaDisk(_PluginBase):
             else:
                 result.extend(items)
 
-        _walk(fileitem, recursion)
+        try:
+            _walk(fileitem, recursion)
+        except StorageQueryError as err:
+            logger.warning(f"【光鸭云盘】列举目录失败，拒绝返回不完整列表: {fileitem.path} - {err}")
+            return None
         return result
 
     def any_files(
@@ -676,12 +685,12 @@ class GuangyaDisk(_PluginBase):
         """
         if fileitem.storage != self._disk_name:
             return None
-        # 同上：False 对宿主是「确认没有媒体文件」，未初始化时必须返回 None。
+        # 同上：False 对宿主是「确认没有媒体文件」，未初始化或分页失败时必须返回 None。
         if not self._guangya_api:
             return None
 
         def _any(_item: FileItem) -> bool:
-            items = self._guangya_api.list(_item)
+            items = self._guangya_api.list_strict(_item)
             if not items:
                 return False
             if not extensions:
@@ -697,7 +706,11 @@ class GuangyaDisk(_PluginBase):
                     return True
             return False
 
-        return _any(fileitem)
+        try:
+            return _any(fileitem)
+        except StorageQueryError as err:
+            logger.warning(f"【光鸭云盘】检测目录媒体文件失败，跳过空目录判定: {fileitem.path} - {err}")
+            return None
 
     def create_folder(
         self, fileitem: schemas.FileItem, name: str
@@ -751,14 +764,27 @@ class GuangyaDisk(_PluginBase):
         return self._guangya_api.rename(fileitem, name)
 
     def get_file_item(self, storage: str, path: Path) -> Optional[schemas.FileItem]:
-        # V3 的 get_file_item 同时服务宽松与严格两个入口：StorageChain.get_file_item_strict
-        # 依赖 provider 在「无法确认」时抛出 StorageQueryError，静默返回 None 会被调用方
-        # 误判成「文件不存在」而绕过覆盖保护。
+        # V3 的 get_file_item 在普通 run_module 下异常由调度器隔离为 None，
+        # 在兼容严格调用下保留 StorageQueryError 传播。
         if storage != self._disk_name:
             return None
         if not self._guangya_api:
             return None
         return self._guangya_api.get_item_strict(path)
+
+    def get_file_item_strict(self, storage: str, path: Path) -> Any:
+        """
+        最新 V3 严格查询回执：用 FileItemQueryResult(item=None) 明确表达「已确认不存在」，
+        与未接管其他存储返回的 None 区分，避免目标不存在时宿主报「没有能够确认目标状态的查询提供方」。
+        """
+        if storage != self._disk_name:
+            return None
+        if not self._guangya_api:
+            raise StorageQueryError(f"存储 {storage} 的文件查询适配器不可用")
+        item = self._guangya_api.get_item_strict(path)
+        if FileItemQueryResult is not None:
+            return FileItemQueryResult(item=item)
+        return item
 
     def get_parent_item(self, fileitem: schemas.FileItem) -> Optional[schemas.FileItem]:
         if fileitem.storage != self._disk_name:
@@ -778,7 +804,7 @@ class GuangyaDisk(_PluginBase):
         if storage != self._disk_name:
             return None
         if not self._guangya_api:
-            return {}
+            return None
 
         files_info: Dict[str, Dict] = {}
 
@@ -786,7 +812,7 @@ class GuangyaDisk(_PluginBase):
             if _fileitem.type == "dir":
                 if _current_depth >= max_depth:
                     return
-                for _sub_file in self._guangya_api.list(_fileitem) or []:
+                for _sub_file in self._guangya_api.list_strict(_fileitem) or []:
                     _snapshot(_sub_file, _current_depth + 1)
             else:
                 # 键与宿主 StorageBase.snapshot 保持一致（含 fileid）：fileid 参与快照比对
