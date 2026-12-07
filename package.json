@@ -8,6 +8,7 @@
     "author": "KoWming",
     "level": 1,
     "v2": true,
+    "v3": false,
     "release": true,
     "history": {
       "v1.4.4": "支持增加 url 参数，例如：关键词|图片URL|card|http://跳转链接。",
@@ -230,6 +231,7 @@
     "author": "KoWming",
     "level": 1,
     "v2": true,
+    "v3": false,
     "release": true,
     "history": {
       "v1.1.2": "修复直连补丁未将字符串 Cookie 转为字典，导致 Cookie 认证站点用户数据刷新失败的问题。",
@@ -261,6 +263,7 @@
     "author": "KoWming",
     "level": 1,
     "v2": true,
+    "v3": false,
     "release": true,
     "history": {
       "v1.1.0": "新增备份管理页面：打开插件详情页自动按用户分组展示 MoviePilot-Tools 扩展同步的备份快照（解析 manifest.json 展示创建时间/扩展版本/内容/密钥 ID），支持查看快照文件清单、删除快照，内置拟态确认弹窗与深色模式适配。",

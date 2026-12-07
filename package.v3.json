@@ -183,5 +183,47 @@
     "history": {
       "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，定时测速与手动立即测速统一接入宿主调度器，通知类型切换为 MessageType；7 个接口全部显式声明 response_model，动作接口统一改为标准三段式 Response；修复配置页同时触发宿主保存与插件接口导致的并发双写以及测速进行中重复触发时前端误报成功的问题。"
     }
+  },
+  "MoviePilotTools": {
+    "name": "MoviePilot Tools 同步",
+    "description": "为 MoviePilot-Tools 扩展提供服务端文件同步与直接下载能力。",
+    "labels": "工具,同步",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/LocalPluginInstall.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 与 V3 应用入口；备份管理详情页改为通过宿主注入的 window.MoviePilotAPI 调用接口，不再把 API 令牌内联进前端 JS，并对动态文本做 HTML 转义并支持插件分身实例路由；全部 11 个接口显式声明类型化 response_model，修复软链接或短路径数据目录下 /list 相对路径解析为空的问题，同时完整保留 MoviePilot-Tools 2.0 外部扩展协议兼容性。"
+    }
+  },
+  "MsgNotify": {
+    "name": "外部消息转发",
+    "description": "接收外部应用自定义消息并推送。",
+    "labels": "消息通知",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/MsgNotify.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 与 V3 消息契约（Message / MessageType / NotificationChannel），按需创建 NotificationHelper 而不再跨请求长期持有；两个 Webhook 接口显式声明 Response[None] 响应模型，兼容 Bearer、X-API-KEY 请求头与 URL 参数 apikey 鉴权并采用常量时间令牌比对；修复 Pydantic v2 下缺省 url 字段校验报错与并发请求共享匹配状态的竞争风险，兼容 V3 企业微信双模式并支持转发至其他已启用通知渠道。"
+    }
+  },
+  "NoProxy": {
+    "name": "直连模式",
+    "description": "对指定域名的请求强制直连，绕过 MoviePilot 全局代理。",
+    "labels": "网络",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/noproxy.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口；异步直连与兼容回退补丁适配 V3 httpx2 传输层并保留实例级 HTTP/2、TLS 校验与重定向设置；修复默认 raise_exception=False 场景下异步请求错误被底层吞掉导致兼容模式无法回退系统代理的问题；同步直连与兼容回退在非流式请求结束后主动关闭临时 Session 释放连接池。"
+    }
   }
 }
