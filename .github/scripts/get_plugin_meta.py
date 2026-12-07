@@ -53,21 +53,43 @@ def get_version_from_source(plugin_dir: str) -> Tuple[Optional[str], Optional[st
 def build_plugin_metadata(plugin_id, version, source_dir, package_data, is_prerelease=False) -> Dict:
     """
     根据输入信息，为插件创建标准的元数据字典。
+    注意：不在跨 Job 输出 matrix 中携带长文本 notes，避免更新日志中包含
+    'Bearer ' 等鉴权术语被 GitHub Actions Runner 误判为密钥而清空整个 matrix 输出。
     """
     plugin_info = package_data.get(plugin_id, {})
     lowercase_id = plugin_id.lower()
-    history_key = "prerelease_history" if is_prerelease else "history"
-    notes = plugin_info.get(history_key, {}).get(f"v{version}", "")
     return {
         "id": plugin_id,  # 插件 ID （package(.*).json 中的键）
-        "version": version,  # 插件版本
+        "version": str(version),  # 插件版本
         "name": plugin_info.get("name", ""),  # 插件名称
-        "notes": notes,  # 使用 package(.*).json 中的更新历史
+        "is_prerelease": bool(is_prerelease),  # 是否预发布
         "tag_name": f"{plugin_id}_v{version}",  # 发布的标签名
         "archive_base": f"{lowercase_id}_v{version}",  # 插件归档文件名的基础部分
         "backend_worker_path": f"{source_dir}",  # 打包时的工作目录
         "backend_path": f"{lowercase_id}",  # 插件的后端源码目录
     }
+
+
+def _get_existing_remote_tags() -> Optional[set]:
+    """
+    获取远端 origin 已存在的全部 Git Tag。
+    若远端查询失败或为空则返回 None，避免网络异常时误判全部标签缺失。
+    """
+    try:
+        remote_out = subprocess.check_output(
+            ["git", "ls-remote", "--tags", "origin"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        tags = set()
+        for line in remote_out.splitlines():
+            parts = line.split("\t")
+            if len(parts) == 2 and parts[1].startswith("refs/tags/") and not parts[1].endswith("^{}"):
+                tags.add(parts[1].replace("refs/tags/", ""))
+        return tags if tags else None
+    except Exception as e:
+        log(f"[Warn] 查询远端标签失败，仅按版本号变更检测: {e}")
+        return None
 
 
 def handle_workflow_dispatch() -> List[Dict]:
@@ -151,6 +173,7 @@ def handle_push() -> List[Dict]:
         log(f"[Info] 检测到以下文件变更:\n{result.stdout.strip()}")
 
         package_files = [f for f in changed_files if f.startswith("package") and f.endswith(".json")]
+        existing_tags = _get_existing_remote_tags() if package_files else None
 
         for package_file in package_files:
             log(f"[Info] 正在处理变更的 package 文件: {package_file}")
@@ -183,10 +206,22 @@ def handle_push() -> List[Dict]:
                 new_prerelease_vers = set(new_info.get("prerelease_vers", []))
                 
                 plugin_code_dir = f"{source_dir}/{plugin_id.lower()}"
+                expected_tag = f"{plugin_id}_v{new_version}" if new_version else ""
+                missing_release_tag = bool(
+                    is_releasable
+                    and new_version
+                    and existing_tags
+                    and expected_tag not in existing_tags
+                )
 
-                # 优先处理正式版发布
-                if old_version != new_version and new_version and is_releasable:
-                    log(f"[Info] 检测到正式版发布意图: {plugin_id} (版本: {old_version} -> {new_version})")
+                # 优先处理正式版发布（版本变更，或已登记可发布但远端尚未创建对应版本标签）
+                if (old_version != new_version or missing_release_tag) and new_version and is_releasable:
+                    reason = (
+                        f"版本: {old_version} -> {new_version}"
+                        if old_version != new_version
+                        else f"远端缺失标签 {expected_tag}，执行补发"
+                    )
+                    log(f"[Info] 检测到正式版发布意图: {plugin_id} ({reason})")
 
                     py_version, err = get_version_from_source(plugin_code_dir)
 
@@ -255,6 +290,10 @@ def log(*args, **kwargs):
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
     event_name = os.environ.get("GITHUB_EVENT_NAME")
     final_plugins = []
     if event_name == "workflow_dispatch":
@@ -265,4 +304,4 @@ if __name__ == "__main__":
         log(f"[Error] 不支持的事件类型: {event_name}")
         sys.exit(1)
 
-    print(json.dumps(final_plugins))
+    print(json.dumps(final_plugins, ensure_ascii=False))

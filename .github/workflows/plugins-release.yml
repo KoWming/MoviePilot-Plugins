@@ -80,9 +80,11 @@ jobs:
     if: ${{ needs.detect-changes.outputs.matrix != '[]' }}
     steps:
       - name: Log detected plugins
+        env:
+          MATRIX_JSON: ${{ needs.detect-changes.outputs.matrix }}
         run: |
           echo "检测到需要发布的插件，将启动构建和发布任务..."
-          echo '插件列表: ${{ needs.detect-changes.outputs.matrix }}'
+          echo "插件列表: $MATRIX_JSON"
 
   # 开始构建和发布
   build-and-release:
@@ -273,6 +275,32 @@ jobs:
             echo "[Info] 检查通过，不存在同名 Release 或 Tag，可以安全发布。"
           fi
 
+      # 从 package*.json 提取当前版本更新日志写入临时文件，避免跨 Job 输出被误判包含密钥
+      - name: Extract release notes
+        env:
+          PLUGIN_WORKER_PATH: ${{ matrix.plugin.backend_worker_path }}
+          PLUGIN_ID: ${{ matrix.plugin.id }}
+          PLUGIN_VERSION: ${{ matrix.plugin.version }}
+          PLUGIN_IS_PRERELEASE: ${{ matrix.plugin.is_prerelease }}
+        run: |
+          python3 - <<'PY' > "$RUNNER_TEMP/release_notes.md"
+          import json
+          import os
+
+          worker = os.environ["PLUGIN_WORKER_PATH"]
+          plugin_id = os.environ["PLUGIN_ID"]
+          version = os.environ["PLUGIN_VERSION"]
+          is_pre = os.environ.get("PLUGIN_IS_PRERELEASE", "false").lower() == "true"
+          suffix = worker.replace("plugins", "", 1)
+          pkg_file = f"package{suffix}.json"
+          with open(pkg_file, "r", encoding="utf-8") as f:
+              data = json.load(f)
+          info = data.get(plugin_id, {})
+          history_key = "prerelease_history" if is_pre else "history"
+          notes = (info.get(history_key) or {}).get(f"v{version}", "")
+          print(notes, end="")
+          PY
+
       # 创建 GitHub Release
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -281,8 +309,8 @@ jobs:
           tag_name: ${{ matrix.plugin.tag_name }}
           # Release 的标题
           name: ${{ matrix.plugin.name }} v${{ matrix.plugin.version }} ${{ (github.event_name == 'workflow_dispatch' && inputs.prerelease) && ' (Prerelease)' || '' }}
-          # Release 的内容
-          body: ${{ matrix.plugin.notes }}
+          # Release 的内容文件
+          body_path: ${{ runner.temp }}/release_notes.md
           # 将打包好的文件作为附件
           files: |
             ${{ matrix.plugin.archive_base }}.zip
