@@ -2,7 +2,12 @@
 import asyncio
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.schemas import DiscoverMediaSource, DiscoverSourceEventData, Response
+from app.schemas import (
+    DiscoverMediaSource,
+    DiscoverSourceEventData,
+    MediaInfo as SchemaMediaInfo,
+    Response,
+)
 from app.schemas.types import MediaSource, MediaType
 from app.sdk.cache import cached
 from app.sdk.config import settings
@@ -11,7 +16,7 @@ from app.sdk.logging import logger
 from app.sdk.media import MediaInfo, MetaInfo
 from app.sdk.network import RequestUtils
 
-from .base import SourceModule
+from .base import SourceModule, build_discover_media_info, clone_recognized_media
 
 MIGU_MEDIA_SOURCE = MediaSource("migu")
 
@@ -53,8 +58,8 @@ class MiGuDiscover(SourceModule):
         """
         if config:
             self._enabled = config.get("enabled")
-        if "https://wapx.cmvideo.cn" not in settings.SECURITY_IMAGE_DOMAINS:
-            settings.SECURITY_IMAGE_DOMAINS.append("https://wapx.cmvideo.cn")
+        if "wapx.cmvideo.cn" not in settings.SECURITY_IMAGE_DOMAINS:
+            settings.SECURITY_IMAGE_DOMAINS.append("wapx.cmvideo.cn")
 
     def get_state(self) -> bool:
         """
@@ -194,11 +199,12 @@ class MiGuDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = MIGU_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        if source_media.get("overview") and not mediainfo.overview:
-            mediainfo.overview = source_media["overview"]
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=MIGU_MEDIA_SOURCE,
+            media_id=media_id,
+            overview=source_media.get("overview"),
+        )
 
     async def async_recognize_media(
         self,
@@ -260,11 +266,12 @@ class MiGuDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = MIGU_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        if source_media.get("overview") and not mediainfo.overview:
-            mediainfo.overview = source_media["overview"]
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=MIGU_MEDIA_SOURCE,
+            media_id=media_id,
+            overview=source_media.get("overview"),
+        )
 
     @staticmethod
     def get_command() -> List[Dict[str, Any]]:
@@ -288,6 +295,7 @@ class MiGuDiscover(SourceModule):
                 "methods": ["GET"],
                 "summary": "咪咕视频探索数据源",
                 "description": "获取咪咕视频探索数据",
+                "response_model": Response[List[SchemaMediaInfo]],
             }
         ]
 
@@ -354,7 +362,26 @@ class MiGuDiscover(SourceModule):
             raise ConnectionError("无法连接咪咕视频，请检查网络连接！")
         if not res.ok:
             raise ValueError(f"请求咪咕视频 API失败：{res.text}")
-        return res.json().get("body").get("data")
+        return ((res.json() or {}).get("body") or {}).get("data") or []
+
+    @staticmethod
+    def _extract_migu_poster(media_info: dict) -> Optional[str]:
+        """
+        安全提取咪咕视频竖版海报地址并升级为 HTTPS
+        """
+        h5pics = media_info.get("h5pics") or {}
+        pics = media_info.get("pics") or {}
+        raw_url = (
+            (h5pics.get("highResolutionV") if isinstance(h5pics, dict) else None)
+            or (h5pics.get("lowResolutionV") if isinstance(h5pics, dict) else None)
+            or (pics.get("highResolutionV") if isinstance(pics, dict) else None)
+            or (pics.get("lowResolutionV") if isinstance(pics, dict) else None)
+        )
+        if not raw_url:
+            return None
+        return str(raw_url).replace(
+            "http://wapx.cmvideo.cn:8080", "https://wapx.cmvideo.cn"
+        )
 
     def migu_discover(
         self,
@@ -368,54 +395,42 @@ class MiGuDiscover(SourceModule):
         mediaAge: str = None,
         page: int = 1,
         count: int = 21,
-    ) -> Response[List[MediaInfo]]:
+    ) -> Response[List[SchemaMediaInfo]]:
         """
         获取咪咕视频探索数据
 
         :return Response: 媒体信息响应
         """
 
-        def __movie_to_media(movie_info: dict) -> MediaInfo:
+        def __movie_to_media(movie_info: dict) -> Optional[SchemaMediaInfo]:
             """
-            电影数据转换为MediaInfo
+            电影数据转换为 schemas.MediaInfo
             """
-            year = str(movie_info.get("year") or "").strip() or None
-            first_air_date = None
-            if movie_info.get("publishTime"):
-                first_air_date = movie_info.get("publishTime")
-            return MediaInfo(
-                type=MediaType.MOVIE,
+            return build_discover_media_info(
+                media_type=MediaType.MOVIE,
                 media_source=MIGU_MEDIA_SOURCE,
                 title=movie_info.get("name"),
-                year=year,
-                media_id=str(movie_info.get("pID")),
-                poster_path=movie_info.get("h5pics")
-                .get("highResolutionV")
-                .replace("http://wapx.cmvideo.cn:8080", "https://wapx.cmvideo.cn"),
+                year=movie_info.get("year"),
+                media_id=movie_info.get("pID"),
+                poster_path=self._extract_migu_poster(movie_info),
                 vote_average=movie_info.get("score"),
-                first_air_date=first_air_date,
+                first_air_date=movie_info.get("publishTime") or None,
             )
 
-        def __series_to_media(series_info: dict) -> MediaInfo:
+        def __series_to_media(series_info: dict) -> Optional[SchemaMediaInfo]:
             """
-            电视剧数据转换为MediaInfo
+            电视剧数据转换为 schemas.MediaInfo
             """
-            year = str(series_info.get("year") or "").strip() or None
-            first_air_date = None
-            if series_info.get("publishTime"):
-                first_air_date = series_info.get("publishTime")
-            return MediaInfo(
-                type=MediaType.TV,
+            return build_discover_media_info(
+                media_type=MediaType.TV,
                 media_source=MIGU_MEDIA_SOURCE,
                 title=series_info.get("name"),
-                year=year,
-                media_id=str(series_info.get("pID")),
-                release_date=series_info.get("publishTime"),
-                poster_path=series_info.get("h5pics")
-                .get("highResolutionV")
-                .replace("http://wapx.cmvideo.cn:8080", "https://wapx.cmvideo.cn"),
+                year=series_info.get("year"),
+                media_id=series_info.get("pID"),
+                release_date=series_info.get("publishTime") or None,
+                poster_path=self._extract_migu_poster(series_info),
                 vote_average=series_info.get("score"),
-                first_air_date=first_air_date,
+                first_air_date=series_info.get("publishTime") or None,
             )
 
         try:
@@ -493,9 +508,17 @@ class MiGuDiscover(SourceModule):
             return Response(success=True, data=[])
         self._save_media_identities(result)
         if mtype == "电影":
-            results = [__movie_to_media(movie) for movie in result]
+            results = [
+                media
+                for movie in result
+                if (media := __movie_to_media(movie)) is not None
+            ]
         else:
-            results = [__series_to_media(series) for series in result]
+            results = [
+                media
+                for series in result
+                if (media := __series_to_media(series)) is not None
+            ]
         return Response(success=True, data=results)
 
     @staticmethod
@@ -1004,7 +1027,7 @@ class MiGuDiscover(SourceModule):
                     },
                     {
                         "component": "VChipGroup",
-                        "props": {"model": "channel"},
+                        "props": {"model": "gender"},
                         "content": gender_ui,
                     },
                 ],
@@ -1023,7 +1046,7 @@ class MiGuDiscover(SourceModule):
                     },
                     {
                         "component": "VChipGroup",
-                        "props": {"model": "channel"},
+                        "props": {"model": "mediaAge"},
                         "content": mediaAge_ui,
                     },
                 ],

@@ -1,11 +1,16 @@
-# 聚合自 LLL001a/MoviePilot-Plugins 的 plugins.v3/iqiyidiscover（上游 v2.1.4），保留原生媒体身份与风控处理
+# 聚合自 LLL001a/MoviePilot-Plugins 的 plugins.v3/iqiyidiscover（上游 v2.1.5），保留原生媒体身份与风控处理
 import json
 import re
 import threading
 import time
 from typing import Any, Dict, List, Optional
 
-from app.schemas import DiscoverMediaSource, DiscoverSourceEventData, Response
+from app.schemas import (
+    DiscoverMediaSource,
+    DiscoverSourceEventData,
+    MediaInfo as SchemaMediaInfo,
+    Response,
+)
 from app.schemas.types import MediaSource, MediaType
 from app.sdk.config import settings
 from app.sdk.events import Event
@@ -13,7 +18,7 @@ from app.sdk.logging import logger
 from app.sdk.media import MediaInfo, MetaInfo
 from app.sdk.network import RequestUtils
 
-from .base import SourceModule
+from .base import SourceModule, build_discover_media_info, clone_recognized_media
 
 try:
     from cloakbrowser import launch_context
@@ -208,6 +213,7 @@ class IqiyiDiscover(SourceModule):
         self._cookie_refresh_time = 0.0
         self._refresh_cron = ""
         self._cookie_lock = threading.Lock()
+        self._cookie_task: Optional[threading.Thread] = None
 
     def init_plugin(self, config: Optional[dict] = None) -> None:
         """
@@ -225,6 +231,13 @@ class IqiyiDiscover(SourceModule):
             return
         if not self._cookie:
             self._cookie = self.get_data(self.COOKIE_KEY) or ""
+        if not self._cookie and launch_context is not None:
+            self._cookie_task = threading.Thread(
+                target=self._auto_refresh_cookie,
+                daemon=True,
+                name="iqiyi-cookie-prewarm",
+            )
+            self._cookie_task.start()
         ensure_base_ui(timeout=2.0)
 
     def get_state(self) -> bool:
@@ -262,7 +275,7 @@ class IqiyiDiscover(SourceModule):
                 "methods": ["GET"],
                 "summary": "爱奇艺探索数据源",
                 "description": "获取爱奇艺探索数据",
-                "response_model": Response[List[MediaInfo]],
+                "response_model": Response[List[SchemaMediaInfo]],
             }
         ]
 
@@ -456,8 +469,15 @@ class IqiyiDiscover(SourceModule):
         headers = dict(HEADERS)
         self._ensure_cookie()
         device_id = self._extract_device_id(self._cookie)
+        if not self._cookie:
+            if self._cookie_task and self._cookie_task.is_alive():
+                self._cookie_task.join(timeout=15)
+            else:
+                self._auto_refresh_cookie()
+            self._cookie_task = None
         if self._cookie:
             headers["Cookie"] = self._cookie
+        device_id = self._extract_device_id(self._cookie)
         if device_id:
             params["device_id"] = device_id
         res = RequestUtils(headers=headers).get_res(VIDEOLIB_DATA_URL, params=params)
@@ -465,19 +485,26 @@ class IqiyiDiscover(SourceModule):
             raise ConnectionError("无法连接爱奇艺，请检查网络连接！")
         if not res.ok:
             raise ValueError(f"请求爱奇艺 API失败：{res.text}")
-        data = res.json()
+        data = res.json() or {}
         if data.get("code") == 0 and not data.get("data"):
-            logger.warning("爱奇艺接口返回空数据，可能被风控拦截，尝试刷新 Cookie")
-            if self._auto_refresh_cookie():
-                device_id = self._extract_device_id(self._cookie)
-                headers["Cookie"] = self._cookie
-                if device_id:
-                    params["device_id"] = device_id
-                res = RequestUtils(headers=headers).get_res(
-                    VIDEOLIB_DATA_URL, params=params
-                )
-                if res is not None and res.ok:
-                    data = res.json()
+            logger.warning("爱奇艺接口返回空数据，可能被风控拦截")
+            if not self._cookie_refresh_time or time.time() - self._cookie_refresh_time < 60:
+                if self._auto_refresh_cookie():
+                    device_id = self._extract_device_id(self._cookie)
+                    headers["Cookie"] = self._cookie
+                    if device_id:
+                        params["device_id"] = device_id
+                    res = RequestUtils(headers=headers).get_res(
+                        VIDEOLIB_DATA_URL, params=params
+                    )
+                    if res is not None and res.ok:
+                        data = res.json() or {}
+            else:
+                threading.Thread(
+                    target=self._auto_refresh_cookie,
+                    daemon=True,
+                    name="iqiyi-cookie-refresh",
+                ).start()
         return data.get("data") or []
 
     def _save_media_identities(self, items: List[dict]) -> None:
@@ -590,9 +617,11 @@ class IqiyiDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = IQIYI_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=IQIYI_MEDIA_SOURCE,
+            media_id=media_id,
+        )
 
     async def async_recognize_media(
         self,
@@ -649,9 +678,11 @@ class IqiyiDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = IQIYI_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=IQIYI_MEDIA_SOURCE,
+            media_id=media_id,
+        )
 
     @staticmethod
     def _clean_param(value: Optional[str]) -> Optional[str]:
@@ -680,7 +711,7 @@ class IqiyiDiscover(SourceModule):
         theater: Optional[str] = None,
         page: int = 1,
         count: int = 60,
-    ) -> Response[List[MediaInfo]]:
+    ) -> Response[List[SchemaMediaInfo]]:
         """
         获取爱奇艺探索数据
 
@@ -749,46 +780,74 @@ class IqiyiDiscover(SourceModule):
             return Response(success=True, data=[])
         target_channel_id = CHANNEL_PARAMS[mtype]["channel_id"]
         result = [
-            item for item in result if str(item.get("channel_id")) == target_channel_id
+            item
+            for item in result
+            if str(item.get("channel_id")) == target_channel_id
+            and not self._is_episode_item(item)
         ]
         self._save_media_identities(result)
         if mtype == "movie":
-            results = [self._movie_to_media(item) for item in result]
+            results = [
+                media
+                for item in result
+                if (media := self._movie_to_media(item)) is not None
+            ]
         else:
-            results = [self._series_to_media(item) for item in result]
+            results = [
+                media
+                for item in result
+                if (media := self._series_to_media(item)) is not None
+            ]
         return Response(success=True, data=results[:count])
 
-    def _movie_to_media(self, movie_info: dict) -> MediaInfo:
+    @staticmethod
+    def _is_episode_item(media_info: dict) -> bool:
         """
-        爱奇艺电影数据转换为 MediaInfo
+        判断是否为爱奇艺单集更新条目，避免混入剧集列表造成重复卡片与横版剧照
+        """
+        title = media_info.get("title") or ""
+        if re.search(r"第\s*\d+\s*集", title):
+            return True
+        cover = media_info.get("image_cover") or ""
+        if not (media_info.get("image_url_2x") or media_info.get("image_url_normal")) and "/v_" in cover:
+            return True
+        album_id = media_info.get("album_id")
+        entity_id = media_info.get("entity_id")
+        if album_id and entity_id and str(album_id) != str(entity_id):
+            return True
+        return False
+
+    def _movie_to_media(self, movie_info: dict) -> Optional[SchemaMediaInfo]:
+        """
+        爱奇艺电影数据转换为 schemas.MediaInfo
 
         :param movie_info (dict): 爱奇艺媒体数据
 
-        :return MediaInfo: 媒体信息
+        :return SchemaMediaInfo: 媒体信息
         """
-        return MediaInfo(
-            type=MediaType.MOVIE,
+        return build_discover_media_info(
+            media_type=MediaType.MOVIE,
             media_source=IQIYI_MEDIA_SOURCE,
             title=movie_info.get("display_name") or movie_info.get("title"),
             year=self._get_year(movie_info),
-            media_id=str(movie_info.get("album_id") or movie_info.get("entity_id")),
+            media_id=movie_info.get("album_id") or movie_info.get("entity_id"),
             poster_path=self._get_poster(movie_info),
         )
 
-    def _series_to_media(self, series_info: dict) -> MediaInfo:
+    def _series_to_media(self, series_info: dict) -> Optional[SchemaMediaInfo]:
         """
-        爱奇艺剧集数据转换为 MediaInfo
+        爱奇艺剧集数据转换为 schemas.MediaInfo
 
         :param series_info (dict): 爱奇艺媒体数据
 
-        :return MediaInfo: 媒体信息
+        :return SchemaMediaInfo: 媒体信息
         """
-        return MediaInfo(
-            type=MediaType.TV,
+        return build_discover_media_info(
+            media_type=MediaType.TV,
             media_source=IQIYI_MEDIA_SOURCE,
             title=series_info.get("display_name") or series_info.get("title"),
             year=self._get_year(series_info),
-            media_id=str(series_info.get("album_id") or series_info.get("entity_id")),
+            media_id=series_info.get("album_id") or series_info.get("entity_id"),
             poster_path=self._get_poster(series_info),
         )
 
@@ -891,8 +950,6 @@ class IqiyiDiscover(SourceModule):
                 "recommend": None,
                 "award": None,
                 "theater": None,
-                "page": 1,
-                "count": 60,
             },
             filter_ui=self.iqiyi_filter_ui(),
             depends={
@@ -905,8 +962,6 @@ class IqiyiDiscover(SourceModule):
                 "recommend": ["mtype"],
                 "award": ["mtype"],
                 "theater": ["mtype"],
-                "page": ["mtype"],
-                "count": ["mtype"],
             },
         )
         if not event_data.extra_sources:

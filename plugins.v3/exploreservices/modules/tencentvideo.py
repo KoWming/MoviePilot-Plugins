@@ -6,7 +6,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
-from app.schemas import DiscoverMediaSource, DiscoverSourceEventData, Response
+from app.schemas import (
+    DiscoverMediaSource,
+    DiscoverSourceEventData,
+    MediaInfo as SchemaMediaInfo,
+    Response,
+)
 from app.schemas.types import MediaSource, MediaType
 from app.sdk.cache import cached
 from app.sdk.config import settings
@@ -14,7 +19,7 @@ from app.sdk.events import Event
 from app.sdk.logging import logger
 from app.sdk.media import MediaInfo, MetaInfo
 
-from .base import SourceModule
+from .base import SourceModule, build_discover_media_info, clone_recognized_media
 
 BASE_UI: Optional[List[Dict[str, Any]]] = None
 _UI_BUILD_LOCK = threading.Lock()
@@ -398,11 +403,12 @@ class TencentVideoDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = TENCENT_VIDEO_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        if source_media.get("overview") and not mediainfo.overview:
-            mediainfo.overview = source_media["overview"]
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=TENCENT_VIDEO_MEDIA_SOURCE,
+            media_id=media_id,
+            overview=source_media.get("overview"),
+        )
 
     async def async_recognize_media(
         self,
@@ -465,11 +471,12 @@ class TencentVideoDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = TENCENT_VIDEO_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        if source_media.get("overview") and not mediainfo.overview:
-            mediainfo.overview = source_media["overview"]
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=TENCENT_VIDEO_MEDIA_SOURCE,
+            media_id=media_id,
+            overview=source_media.get("overview"),
+        )
 
     @staticmethod
     def get_command() -> List[Dict[str, Any]]:
@@ -493,6 +500,7 @@ class TencentVideoDiscover(SourceModule):
                 "methods": ["GET"],
                 "summary": "腾讯视频探索数据源",
                 "description": "获取腾讯视频探索数据",
+                "response_model": Response[List[SchemaMediaInfo]],
             }
         ]
 
@@ -554,7 +562,13 @@ class TencentVideoDiscover(SourceModule):
         url = "https://pbaccess.video.qq.com/trpc.universal_backend_service.page_server_rpc.PageServer/GetPageData"
 
         def request_data() -> Dict[str, Any]:
-            response = requests.post(url, params=PARAMS, json=body, headers=HEADERS)
+            response = requests.post(
+                url,
+                params=PARAMS,
+                json=body,
+                headers=HEADERS,
+                timeout=15,
+            )
             response.raise_for_status()
             return response.json().get("data") or {}
 
@@ -635,85 +649,51 @@ class TencentVideoDiscover(SourceModule):
         gender: str = None,
         page: int = 1,
         count: int = 10,
-    ) -> Response[List[MediaInfo]]:
+    ) -> Response[List[SchemaMediaInfo]]:
         """
         获取腾讯视频探索数据
 
         :return Response: 媒体信息响应
         """
 
-        def __movie_to_media(movie_info: dict) -> MediaInfo:
-            """
-            电影数据转换为MediaInfo
-            """
-            # 尝试获取 new_pic_vt 字段
-            poster_url = movie_info.get("new_pic_vt", "")
+        def _extract_poster(media_info: dict) -> Optional[str]:
+            poster_url = media_info.get("new_pic_vt", "")
             if not poster_url or not poster_url.startswith(("http://", "https://")):
-                logger.warning(
-                    f"Invalid or missing poster URL for {movie_info.get('title')}: {poster_url}"
+                fallback = (media_info.get("item_params") or {}).get("pic_url") or (
+                    media_info.get("item_params") or {}
+                ).get("image_url")
+                return (
+                    fallback
+                    if fallback and str(fallback).startswith(("http://", "https://"))
+                    else None
                 )
-                # 尝试从 item_params 中寻找备用图片字段
-                poster_url = (
-                    movie_info.get("item_params", {}).get("pic_url")
-                    or movie_info.get("item_params", {}).get("image_url")
-                    or "https://v.qq.com/assets/default_poster.jpg"
-                )  # 默认图片 URL
-            else:
-                # 移除 /350 后验证 URL
-                poster_url = re.sub(r"/350", "", poster_url)
-                if not poster_url.startswith(("http://", "https://")):
-                    logger.warning(
-                        f"Processed poster URL invalid for {movie_info.get('title')}: {poster_url}"
-                    )
-                    poster_url = "https://v.qq.com/assets/default_poster.jpg"
+            cleaned = re.sub(r"/350", "", poster_url)
+            return cleaned if cleaned.startswith(("http://", "https://")) else None
 
-            logger.debug(
-                f"Final poster URL for {movie_info.get('title')}: {poster_url}"
-            )
-            return MediaInfo(
-                type=MediaType.MOVIE,
+        def __movie_to_media(movie_info: dict) -> Optional[SchemaMediaInfo]:
+            """
+            电影数据转换为 schemas.MediaInfo
+            """
+            return build_discover_media_info(
+                media_type=MediaType.MOVIE,
                 media_source=TENCENT_VIDEO_MEDIA_SOURCE,
                 title=movie_info.get("title"),
                 year=movie_info.get("year"),
-                media_id=str(movie_info.get("cid")),
-                poster_path=poster_url,
+                media_id=movie_info.get("cid"),
+                poster_path=_extract_poster(movie_info),
             )
 
-        def __series_to_media(series_info: dict) -> MediaInfo:
+        def __series_to_media(series_info: dict) -> Optional[SchemaMediaInfo]:
             """
-            电视剧数据转换为MediaInfo
+            电视剧数据转换为 schemas.MediaInfo
             """
-            # 尝试获取 new_pic_vt 字段
-            poster_url = series_info.get("new_pic_vt", "")
-            if not poster_url or not poster_url.startswith(("http://", "https://")):
-                logger.warning(
-                    f"Invalid or missing poster URL for {series_info.get('title')}: {poster_url}"
-                )
-                # 尝试从 item_params 中寻找备用图片字段
-                poster_url = (
-                    series_info.get("item_params", {}).get("pic_url")
-                    or series_info.get("item_params", {}).get("image_url")
-                    or "https://v.qq.com/assets/default_poster.jpg"
-                )  # 默认图片 URL
-            else:
-                # 移除 /350 后验证 URL
-                poster_url = re.sub(r"/350", "", poster_url)
-                if not poster_url.startswith(("http://", "https://")):
-                    logger.warning(
-                        f"Processed poster URL invalid for {series_info.get('title')}: {poster_url}"
-                    )
-                    poster_url = "https://v.qq.com/assets/default_poster.jpg"
-
-            logger.debug(
-                f"Final poster URL for {series_info.get('title')}: {poster_url}"
-            )
-            return MediaInfo(
-                type=MediaType.TV,
+            return build_discover_media_info(
+                media_type=MediaType.TV,
                 media_source=TENCENT_VIDEO_MEDIA_SOURCE,
                 title=series_info.get("title"),
                 year=series_info.get("year"),
-                media_id=str(series_info.get("cid")),
-                poster_path=poster_url,
+                media_id=series_info.get("cid"),
+                poster_path=_extract_poster(series_info),
             )
 
         try:
@@ -779,9 +759,17 @@ class TencentVideoDiscover(SourceModule):
         ]
         self._save_media_identities(media_items)
         if mtype == "movie":
-            results = [__movie_to_media(movie_info) for movie_info in media_items]
+            results = [
+                media
+                for movie_info in media_items
+                if (media := __movie_to_media(movie_info)) is not None
+            ]
         else:
-            results = [__series_to_media(series_info) for series_info in media_items]
+            results = [
+                media
+                for series_info in media_items
+                if (media := __series_to_media(series_info)) is not None
+            ]
         return Response(success=True, data=results)
 
     @staticmethod

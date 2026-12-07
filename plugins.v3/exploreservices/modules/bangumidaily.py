@@ -2,16 +2,20 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.schemas import DiscoverMediaSource, DiscoverSourceEventData, Response
+from app.schemas import (
+    DiscoverMediaSource,
+    DiscoverSourceEventData,
+    MediaInfo as SchemaMediaInfo,
+    Response,
+)
 from app.schemas.types import MediaSource, MediaType
 from app.sdk.cache import cached
 from app.sdk.config import settings
 from app.sdk.events import Event
 from app.sdk.logging import logger
-from app.sdk.media import MediaInfo
 from app.sdk.network import RequestUtils
 
-from .base import SourceModule
+from .base import SourceModule, build_discover_media_info
 
 WEEKDAY_ALL = "0"
 
@@ -109,6 +113,7 @@ class BangumiDailyDiscover(SourceModule):
                 "methods": ["GET"],
                 "summary": "Bangumi每日放送探索数据源",
                 "description": "获取Bangumi每日放送探索数据",
+                "response_model": Response[List[SchemaMediaInfo]],
             }
         ]
 
@@ -176,7 +181,7 @@ class BangumiDailyDiscover(SourceModule):
     @cached(region="bangumi_daily_discover_v3", ttl=1800, skip_none=True)
     def _get_processed_bangumi_data(
         self,
-    ) -> Optional[Dict[str, List[MediaInfo]]]:
+    ) -> Optional[Dict[str, List[SchemaMediaInfo]]]:
         """
         获取、处理并缓存 Bangumi 每日放送数据
 
@@ -186,15 +191,15 @@ class BangumiDailyDiscover(SourceModule):
         if not raw_data:
             return None
 
-        processed_data: Dict[str, List[MediaInfo]] = {
+        processed_data: Dict[str, List[SchemaMediaInfo]] = {
             str(day[0]): [] for day in WEEKDAYS
         }
 
-        all_items = []
+        all_items: List[SchemaMediaInfo] = []
 
         for day_entry in raw_data:
             # 获取星期ID
-            weekday_id_num = day_entry.get("weekday", {}).get("id")
+            weekday_id_num = (day_entry.get("weekday") or {}).get("id")
             if weekday_id_num is None:
                 continue
 
@@ -202,7 +207,9 @@ class BangumiDailyDiscover(SourceModule):
 
             # 将当前星期的所有番剧转换为MediaInfo对象
             converted_items = [
-                self._convert_to_media_info(item) for item in day_entry.get("items", [])
+                media
+                for item in (day_entry.get("items") or [])
+                if (media := self._convert_to_media_info(item)) is not None
             ]
 
             # 存入对应星期的列表
@@ -220,7 +227,7 @@ class BangumiDailyDiscover(SourceModule):
         weekday: str = WEEKDAY_ALL,
         page: int = 1,
         count: int = 20,
-    ) -> Response[List[MediaInfo]]:
+    ) -> Response[List[SchemaMediaInfo]]:
         """
         探索 API：按星期与分页返回 Bangumi 每日放送条目
 
@@ -246,29 +253,32 @@ class BangumiDailyDiscover(SourceModule):
             return Response(success=True, data=[])
 
     @staticmethod
-    def _convert_to_media_info(series_info: dict) -> MediaInfo:
+    def _convert_to_media_info(series_info: dict) -> Optional[SchemaMediaInfo]:
         """
-        将 Bangumi 条目转换为 MediaInfo
+        将 Bangumi 条目转换为 schemas.MediaInfo
 
         :param series_info: Bangumi API 单条番剧数据
-        :return: 对应的 MediaInfo 实例
+        :return: 对应的 schemas.MediaInfo 实例
         """
-        rating_info = series_info.get("rating", {})
+        rating_info = series_info.get("rating") or {}
         title = series_info.get("name_cn") or series_info.get("name", "")
-        images = series_info.get("images", {}) or {}
+        images = series_info.get("images") or {}
         poster_path = images.get("large", "")
         if poster_path.startswith(("http://lain.bgm.tv/", "https://lain.bgm.tv/")):
             poster_path = f"https://bgm.tv/{poster_path.split('lain.bgm.tv/', 1)[1]}"
+        air_date = str(series_info.get("air_date") or "").strip()
+        year = air_date[:4] if len(air_date) >= 4 and air_date[:4].isdigit() else None
 
-        return MediaInfo(
-            type=MediaType.TV,
+        return build_discover_media_info(
+            media_type=MediaType.TV,
             media_source=MediaSource.Bangumi,
             title=title,
-            media_id=str(series_info.get("id", "")),
-            bangumi_id=series_info.get("id", None),
+            year=year,
+            media_id=series_info.get("id"),
+            bangumi_id=series_info.get("id"),
             poster_path=poster_path,
             vote_average=rating_info.get("score", 0),
-            first_air_date=series_info.get("air_date", ""),
+            first_air_date=air_date or None,
         )
 
     @staticmethod

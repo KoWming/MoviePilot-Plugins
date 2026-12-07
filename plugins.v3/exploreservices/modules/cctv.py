@@ -4,7 +4,12 @@ import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.schemas import DiscoverMediaSource, DiscoverSourceEventData, Response
+from app.schemas import (
+    DiscoverMediaSource,
+    DiscoverSourceEventData,
+    MediaInfo as SchemaMediaInfo,
+    Response,
+)
 from app.schemas.types import MediaSource, MediaType
 from app.sdk.cache import cached
 from app.sdk.config import settings
@@ -13,7 +18,7 @@ from app.sdk.logging import logger
 from app.sdk.media import MediaInfo, MetaInfo
 from app.sdk.network import RequestUtils
 
-from .base import SourceModule
+from .base import SourceModule, build_discover_media_info, clone_recognized_media
 
 
 @dataclass
@@ -232,9 +237,11 @@ class CCTVDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = MediaSource("cctv")
-        mediainfo.media_id = str(media_id)
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=MediaSource("cctv"),
+            media_id=media_id,
+        )
 
     async def async_recognize_media(
         self,
@@ -292,9 +299,11 @@ class CCTVDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = MediaSource("cctv")
-        mediainfo.media_id = str(media_id)
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=MediaSource("cctv"),
+            media_id=media_id,
+        )
 
     @staticmethod
     def get_command() -> List[Dict[str, Any]]:
@@ -318,6 +327,7 @@ class CCTVDiscover(SourceModule):
                 "methods": ["GET"],
                 "summary": "CCTV探索数据源",
                 "description": "获取CCTV探索数据",
+                "response_model": Response[List[SchemaMediaInfo]],
             }
         ]
 
@@ -364,7 +374,7 @@ class CCTVDiscover(SourceModule):
         """
         解析API响应数据
         """
-        data_body = data.get("data", {})
+        data_body = (data or {}).get("data") or {}
         albums = [
             VideoAlbum(
                 sc=item.get("sc", ""),
@@ -378,7 +388,7 @@ class CCTVDiscover(SourceModule):
                 channel=item.get("channel", ""),
                 image3=item.get("image3", ""),
             )
-            for item in data_body.get("list", [])
+            for item in (data_body.get("list") or [])
         ]
 
         return VideoAlbumList(
@@ -423,27 +433,27 @@ class CCTVDiscover(SourceModule):
         channel: str = None,
         page: int = 1,
         count: int = 30,
-    ) -> Response[List[MediaInfo]]:
+    ) -> Response[List[SchemaMediaInfo]]:
         """
         获取CCTV探索数据
 
         :return Response: 媒体信息响应
         """
 
-        def __movie_to_media(movie_info: VideoAlbum) -> MediaInfo:
-            return MediaInfo(
-                type=MediaType.MOVIE,
+        def __movie_to_media(movie_info: VideoAlbum) -> Optional[SchemaMediaInfo]:
+            return build_discover_media_info(
+                media_type=MediaType.MOVIE,
                 media_source=MediaSource("cctv"),
-                title=re.sub("[《》]", "", movie_info.title),
+                title=re.sub("[《》]", "", movie_info.title or ""),
                 media_id=movie_info.vsetid or movie_info.id,
                 poster_path=movie_info.image,
             )
 
-        def __series_to_media(series_info: VideoAlbum) -> MediaInfo:
-            return MediaInfo(
-                type=MediaType.TV,
+        def __series_to_media(series_info: VideoAlbum) -> Optional[SchemaMediaInfo]:
+            return build_discover_media_info(
+                media_type=MediaType.TV,
                 media_source=MediaSource("cctv"),
-                title=re.sub("[《》]", "", series_info.title),
+                title=re.sub("[《》]", "", series_info.title or ""),
                 media_id=series_info.vsetid or series_info.id,
                 poster_path=series_info.image,
             )
@@ -474,9 +484,17 @@ class CCTVDiscover(SourceModule):
             return Response(success=True, data=[])
         self._save_media_identities(result.data.list)
         if fc == "电影":
-            results = [__movie_to_media(movie) for movie in result.data.list[:]]
+            results = [
+                media
+                for movie in result.data.list[:]
+                if (media := __movie_to_media(movie)) is not None
+            ]
         else:
-            results = [__series_to_media(series) for series in result.data.list[:]]
+            results = [
+                media
+                for series in result.data.list[:]
+                if (media := __series_to_media(series)) is not None
+            ]
         return Response(success=True, data=results)
 
     @staticmethod

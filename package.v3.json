@@ -48,13 +48,14 @@
     "name": "探索服务聚合",
     "description": "统一管理和配置所有探索数据源插件。",
     "labels": "探索",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/ExploreServices.png",
     "author": "KoWming",
-    "level": 2,
+    "level": 1,
     "release": true,
     "system_version": ">=3.0.0",
     "history": {
+      "v3.0.1": "补齐全部 7 个探索源接口的 response_model（Response[List[schemas.MediaInfo]]）并修正爱奇艺原先误绑领域 MediaInfo 的问题；探索结果统一构造校验过的 schemas.MediaInfo DTO，规范化字符串类型、年份、评分与非零媒体 ID，消除上游空值或类型抖动导致的响应校验异常；同步爱奇艺单集条目过滤、后台 Cookie 预热刷新并移除 depends 中的 page/count 防止切换频道 422；修复咪咕少儿性别/年龄筛选绑定与海报空值异常、B 站国创版权筛选参数及识别结果原地修改缓存对象问题。",
       "v3.0.0": "迁移至 V3：腾讯视频、哔哩哔哩、CCTV、芒果TV、Bangumi 每日放送与咪咕视频改用 DDSRem-Dev 的 plugins.v3 实现，并新增聚合 LLL001a 的爱奇艺探索；媒体身份统一为 media_source 与原生 media_id，探索源登记与返回结果同源；数据源接口返回统一 Response 封套；各探索源配置与数据按模块前缀隔离，不再共用媒体身份缓存；探索源以普通模块挂载，事件、媒体识别与定时服务由聚合插件统一分派；腾讯视频、芒果TV 与爱奇艺筛选 UI 改为懒加载，避免插件初始化时串行请求；爱奇艺 Cookie 自动获取与定时刷新由宿主调度器执行。"
     }
   },

@@ -5,7 +5,12 @@ import threading
 from html import unescape
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.schemas import DiscoverMediaSource, DiscoverSourceEventData, Response
+from app.schemas import (
+    DiscoverMediaSource,
+    DiscoverSourceEventData,
+    MediaInfo as SchemaMediaInfo,
+    Response,
+)
 from app.schemas.types import MediaSource, MediaType
 from app.sdk.cache import cached
 from app.sdk.config import settings
@@ -14,7 +19,7 @@ from app.sdk.logging import logger
 from app.sdk.media import MediaInfo, MetaInfo
 from app.sdk.network import RequestUtils
 
-from .base import SourceModule
+from .base import SourceModule, build_discover_media_info, clone_recognized_media
 
 CHANNEL_PARAMS = {
     "电视剧": "2",
@@ -324,9 +329,11 @@ class MangGuoDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = MANGGUO_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=MANGGUO_MEDIA_SOURCE,
+            media_id=media_id,
+        )
 
     async def async_recognize_media(
         self,
@@ -389,9 +396,11 @@ class MangGuoDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = MANGGUO_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=MANGGUO_MEDIA_SOURCE,
+            media_id=media_id,
+        )
 
     @staticmethod
     def get_command() -> List[Dict[str, Any]]:
@@ -415,6 +424,7 @@ class MangGuoDiscover(SourceModule):
                 "methods": ["GET"],
                 "summary": "芒果TV探索数据源",
                 "description": "获取芒果TV探索数据",
+                "response_model": Response[List[SchemaMediaInfo]],
             }
         ]
 
@@ -467,7 +477,7 @@ class MangGuoDiscover(SourceModule):
             raise ConnectionError("无法连接芒果TV，请检查网络连接！")
         if not res.ok:
             raise ValueError(f"请求芒果TV API失败：{res.text}")
-        return res.json().get("data").get("hitDocs")
+        return ((res.json() or {}).get("data") or {}).get("hitDocs") or []
 
     def mangguo_discover(
         self,
@@ -482,36 +492,36 @@ class MangGuoDiscover(SourceModule):
         feature: str = None,
         page: int = 1,
         count: int = 80,
-    ) -> Response[List[MediaInfo]]:
+    ) -> Response[List[SchemaMediaInfo]]:
         """
         获取芒果TV探索数据
 
         :return Response: 媒体信息响应
         """
 
-        def __movie_to_media(movie_info: dict) -> MediaInfo:
+        def __movie_to_media(movie_info: dict) -> Optional[SchemaMediaInfo]:
             """
-            电影数据转换为MediaInfo
+            电影数据转换为 schemas.MediaInfo
             """
-            return MediaInfo(
-                type=MediaType.MOVIE,
+            return build_discover_media_info(
+                media_type=MediaType.MOVIE,
                 media_source=MANGGUO_MEDIA_SOURCE,
                 title=movie_info.get("title"),
                 year=movie_info.get("year"),
-                media_id=str(movie_info.get("clipId")),
+                media_id=movie_info.get("clipId"),
                 poster_path=movie_info.get("img"),
             )
 
-        def __series_to_media(series_info: dict) -> MediaInfo:
+        def __series_to_media(series_info: dict) -> Optional[SchemaMediaInfo]:
             """
-            电视剧数据转换为MediaInfo
+            电视剧数据转换为 schemas.MediaInfo
             """
-            return MediaInfo(
-                type=MediaType.TV,
+            return build_discover_media_info(
+                media_type=MediaType.TV,
                 media_source=MANGGUO_MEDIA_SOURCE,
                 title=series_info.get("title"),
                 year=series_info.get("year"),
-                media_id=str(series_info.get("clipId")),
+                media_id=series_info.get("clipId"),
                 poster_path=series_info.get("img"),
             )
 
@@ -549,9 +559,17 @@ class MangGuoDiscover(SourceModule):
             return Response(success=True, data=[])
         self._save_media_identities(result)
         if mtype == "电影":
-            results = [__movie_to_media(movie) for movie in result]
+            results = [
+                media
+                for movie in result
+                if (media := __movie_to_media(movie)) is not None
+            ]
         else:
-            results = [__series_to_media(series) for series in result]
+            results = [
+                media
+                for series in result
+                if (media := __series_to_media(series)) is not None
+            ]
         return Response(success=True, data=results)
 
     @staticmethod

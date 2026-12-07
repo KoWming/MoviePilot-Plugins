@@ -2,7 +2,12 @@
 import asyncio
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.schemas import DiscoverMediaSource, DiscoverSourceEventData, Response
+from app.schemas import (
+    DiscoverMediaSource,
+    DiscoverSourceEventData,
+    MediaInfo as SchemaMediaInfo,
+    Response,
+)
 from app.schemas.types import MediaSource, MediaType
 from app.sdk.cache import cached
 from app.sdk.config import settings
@@ -11,7 +16,7 @@ from app.sdk.logging import logger
 from app.sdk.media import MediaInfo, MetaInfo
 from app.sdk.network import RequestUtils
 
-from .base import SourceModule
+from .base import SourceModule, build_discover_media_info, clone_recognized_media
 from .bilibili_ui import (
     bangumi_ui,
     documentary_ui,
@@ -244,9 +249,11 @@ class BilibiliDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = BILIBILI_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=BILIBILI_MEDIA_SOURCE,
+            media_id=media_id,
+        )
 
     async def async_recognize_media(
         self,
@@ -307,9 +314,11 @@ class BilibiliDiscover(SourceModule):
         )
         if not mediainfo:
             return None
-        mediainfo.media_source = BILIBILI_MEDIA_SOURCE
-        mediainfo.media_id = str(media_id)
-        return mediainfo
+        return clone_recognized_media(
+            mediainfo,
+            media_source=BILIBILI_MEDIA_SOURCE,
+            media_id=media_id,
+        )
 
     @staticmethod
     def get_command() -> List[Dict[str, Any]]:
@@ -333,6 +342,7 @@ class BilibiliDiscover(SourceModule):
                 "methods": ["GET"],
                 "summary": "哔哩哔哩探索数据源",
                 "description": "获取哔哩哔哩探索数据",
+                "response_model": Response[List[SchemaMediaInfo]],
             }
         ]
 
@@ -399,7 +409,7 @@ class BilibiliDiscover(SourceModule):
                 raise ConnectionError("无法连接哔哩哔哩，请检查网络连接！")
             if not res.ok:
                 raise ValueError(f"请求哔哩哔哩 API失败：{res.text}")
-            return res.json().get("data").get("list")
+            return ((res.json() or {}).get("data") or {}).get("list") or []
         except Exception as e:
             logger.error(f"获取哔哩哔哩数据失败: {str(e)}")
             raise
@@ -414,6 +424,7 @@ class BilibiliDiscover(SourceModule):
         style_id: str = None,
         season_month: str = None,
         _copyright: str = None,
+        copyright: str = None,
         is_finish: str = None,
         area: str = None,
         spoken_language_type: str = None,
@@ -422,43 +433,37 @@ class BilibiliDiscover(SourceModule):
         producer_id: str = None,
         page: int = 1,
         count: int = 20,
-    ) -> Response[List[MediaInfo]]:
+    ) -> Response[List[SchemaMediaInfo]]:
         """
         获取哔哩哔哩探索数据
 
         :return Response: 媒体信息响应
         """
 
-        def __movie_to_media(movie_info: dict) -> MediaInfo:
+        def __movie_to_media(movie_info: dict) -> Optional[SchemaMediaInfo]:
             """
-            电影数据转换为MediaInfo
+            电影数据转换为 schemas.MediaInfo
             """
-            vote_average = None
-            if movie_info.get("score"):
-                vote_average = movie_info.get("score")
-            return MediaInfo(
-                type=MediaType.MOVIE,
+            return build_discover_media_info(
+                media_type=MediaType.MOVIE,
                 media_source=BILIBILI_MEDIA_SOURCE,
                 title=movie_info.get("title"),
-                media_id=str(movie_info.get("media_id")),
+                media_id=movie_info.get("media_id"),
                 poster_path=movie_info.get("cover"),
-                vote_average=vote_average,
+                vote_average=movie_info.get("score"),
             )
 
-        def __series_to_media(series_info: dict) -> MediaInfo:
+        def __series_to_media(series_info: dict) -> Optional[SchemaMediaInfo]:
             """
-            电视剧数据转换为MediaInfo
+            电视剧数据转换为 schemas.MediaInfo
             """
-            vote_average = None
-            if series_info.get("score"):
-                vote_average = series_info.get("score")
-            return MediaInfo(
-                type=MediaType.TV,
+            return build_discover_media_info(
+                media_type=MediaType.TV,
                 media_source=BILIBILI_MEDIA_SOURCE,
                 title=series_info.get("title"),
-                media_id=str(series_info.get("media_id")),
+                media_id=series_info.get("media_id"),
                 poster_path=series_info.get("cover"),
-                vote_average=vote_average,
+                vote_average=series_info.get("score"),
             )
 
         try:
@@ -479,8 +484,9 @@ class BilibiliDiscover(SourceModule):
                 params.update({"style_id": style_id})
             if season_month:
                 params.update({"season_month": season_month})
-            if _copyright:
-                params.update({"copyright": _copyright})
+            copyright_val = _copyright or copyright
+            if copyright_val:
+                params.update({"copyright": copyright_val})
             if is_finish:
                 params.update({"is_finish": is_finish})
             if area:
@@ -505,9 +511,17 @@ class BilibiliDiscover(SourceModule):
             or (mtype == "bangumi" and str(season_version) == "2")
             or (mtype == "documentary" and str(style_id) == "-10")
         ):
-            results = [__movie_to_media(movie) for movie in result]
+            results = [
+                media
+                for movie in result
+                if (media := __movie_to_media(movie)) is not None
+            ]
         else:
-            results = [__series_to_media(series) for series in result]
+            results = [
+                media
+                for series in result
+                if (media := __series_to_media(series)) is not None
+            ]
         return Response(success=True, data=results)
 
     @staticmethod
@@ -792,6 +806,7 @@ class BilibiliDiscover(SourceModule):
                 "style_id": None,
                 "season_month": None,
                 "_copyright": None,
+                "copyright": None,
                 "is_finish": None,
                 "area": None,
                 "spoken_language_type": None,
@@ -808,6 +823,7 @@ class BilibiliDiscover(SourceModule):
                 "style_id": ["mtype"],
                 "season_month": ["mtype"],
                 "_copyright": ["mtype"],
+                "copyright": ["mtype"],
                 "is_finish": ["mtype"],
                 "area": ["mtype"],
                 "spoken_language_type": ["mtype"],

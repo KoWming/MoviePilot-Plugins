@@ -28,7 +28,7 @@ class ExploreServices(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/ExploreServices.png"
     # 插件版本
-    plugin_version = "3.0.0"
+    plugin_version = "3.0.1"
     # 插件作者
     plugin_author = "KoWming"
     # 作者主页
@@ -53,6 +53,8 @@ class ExploreServices(_PluginBase):
         :param config (Dict): 插件配置字典
         """
         config = config or {}
+        if self._modules:
+            self.stop_service()
         self._modules = {}
         self._enabled_modules = {}
         self._iqiyi_cookie = config.get("iqiyi_cookie") or ""
@@ -503,7 +505,8 @@ class ExploreServices(_PluginBase):
             for service in declared:
                 item = dict(service)
                 service_id = item.get("id") or module.module_key
-                item["id"] = f"{self.__class__.__name__}.{service_id}"
+                owner_id = getattr(self, "plugin_id", None) or self.__class__.__name__
+                item["id"] = f"{owner_id}.{service_id}"
                 label = MODULE_LABELS.get(module.module_key, module.module_key)
                 service_name = item.get("name") or "定时任务"
                 if label not in service_name:
