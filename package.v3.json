@@ -113,5 +113,75 @@
     "history": {
       "v3.0.0": "迁移至 V3：修复留空自动读取站点 Cookie 时将快照写回内存导致站点 Cookie 轮换不生效及保存配置时污染配置的问题，补齐作物阶段图片代理与验证码识别请求的实时站点 Cookie 注入；拦截登录页重定向并明确标记任务同步异常；全部宿主导入改走稳定 SDK 入口，站点查询改为临时 Oper，全部 25 个接口与远程 Vue 组件统一适配 V3 响应合同，缓存未命中不再按业务失败处理。"
     }
+  },
+  "MedalWallPro": {
+    "name": "Vue-勋章墙Pro",
+    "description": "站点勋章购买提醒、统计、展示。",
+    "labels": "站点",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/Medal.png",
+    "author": "KoWming",
+    "level": 2,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：本体与全部站点处理器改走稳定 SDK 入口，PHP 站点浏览器抓取切换至 launch_browser_context 并兼容 FlareSolverr，织梦处理器移除已淘汰的 pytz 改用标准库 ZoneInfo；站点查询改为按需临时 SiteOper，缓存区域与定时任务按实例隔离，通知类型切换为 MessageType；全部 JSON 接口显式声明 response_model，图片代理显式声明原生二进制响应协议并支持插件分身实例路径；同步重试参数至站点处理器并修复非数值价格格式化异常。"
+    }
+  },
+  "Savept": {
+    "name": "Vue-PT监护室",
+    "description": "展示 PT 站点运行状态、病危通知与站庆预告。",
+    "labels": "站点,工具",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/savept.png",
+    "author": "KoWming",
+    "level": 2,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，浏览器仿真切换至 launch_browser_context 并兼容 FlareSolverr；已有站点查询改为临时 SiteOper，定时任务切换至宿主调度 SDK，通知类型切换为 MessageType；全部 API 显式声明 response_model，补齐 get_render_mode 静态签名，远程 Vue 组件对齐宿主注入客户端与 V3 响应合同。"
+    }
+  },
+  "PtdImporter": {
+    "name": "Vue-PTD站点导入",
+    "description": "上传 PTD 备份并按 MoviePilot 标准站点批量导入/更新。",
+    "labels": "站点,工具",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/PT_Depiler.png",
+    "author": "KoWming",
+    "level": 2,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：站点查询与写入改为按需临时 SiteOper，全部宿主导入改走稳定 SDK 入口；6 个接口全部显式声明 response_model，备份解析与预览响应剥离明文敏感凭据并忽略 macOS 资源分叉文件；修复保存配置时清空已上传备份预览的问题，导入成功后实时同步预览站点状态，远程 Vue 组件统一对齐宿主注入客户端合同。"
+    }
+  },
+  "Zpic": {
+    "name": "Vue-Zpic图床",
+    "description": "上传、阅览、管理 Zpic 图床。",
+    "labels": "图片,工具",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/Photoview_A.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，16 个接口全部显式声明 response_model，补齐 get_render_mode 静态签名；状态与登录响应移除明文登录令牌回传，支持部分配置更新时保留登录态并在重载与停用时释放 HTTP 会话；补全图片上传相册与压缩/水印/去重表单参数转发，修复未登录打开配置页时误触发错误提示的问题。"
+    }
+  },
+  "AutoSpeed": {
+    "name": "Vue-网络测速",
+    "description": "使用Speedtest.net定时自动测速，支持手动触发，记录历史趋势。",
+    "labels": "网络",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/AutoSpeed.png",
+    "author": "KoWming,鱼丸粗面",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，定时测速与手动立即测速统一接入宿主调度器，通知类型切换为 MessageType；7 个接口全部显式声明 response_model，动作接口统一改为标准三段式 Response；修复配置页同时触发宿主保存与插件接口导致的并发双写以及测速进行中重复触发时前端误报成功的问题。"
+    }
   }
 }

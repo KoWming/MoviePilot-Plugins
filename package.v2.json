@@ -119,6 +119,7 @@
         "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/Medal.png",
         "author": "KoWming",
         "level": 2,
+        "v3": false,
         "release": true,
         "history": {
             "v1.2.7": "修复 MoviePilot 重启或更新后计划任务可能停止的问题。",
@@ -140,6 +141,7 @@
         "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/AutoSpeed.png",
         "author": "KoWming,鱼丸粗面",
         "level": 1,
+        "v3": false,
         "release": true,
         "history": {
             "v1.1.0": "- 修复 Speedtest.net 接口 403 问题；\n- 优化测速节点选择策略：自动模式可智能识别当前宽带运营商（联通/电信/移动）并优先选取同网节点；\n- 固定节点模式改为通过 Host 直连；\n- 修复手动触发测速不使用最新配置节点的问题；\n- 新增多线程并发上传下载测试（16线程）以突破 Python 原生环境限速；\n- 优化固定节点候选下拉框样式与默认选项。",
@@ -171,6 +173,7 @@
         "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/PT_Depiler.png",
         "author": "KoWming",
         "level": 2,
+        "v3": false,
         "release": true,
         "history": {
             "v1.0.1": "优化了用户界面。",
@@ -206,6 +209,7 @@
         "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/Photoview_A.png",
         "author": "KoWming",
         "level": 1,
+        "v3": false,
         "release": true,
         "history": {
             "v1.0.1": "优化设置页面样式，增加注册访问超链接。",
@@ -220,6 +224,7 @@
         "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/savept.png",
         "author": "KoWming",
         "level": 2,
+        "v3": false,
         "release": true,
         "history": {
             "v1.1.2": "修复站点卡片解析在页面结构变化后触发正则灾难性回溯、导致 MoviePilot 整进程卡死的问题：卡片与年份分组改用 DOM 解析，抓取加超时与并发合并。",
