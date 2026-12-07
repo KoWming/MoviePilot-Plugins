@@ -202,13 +202,14 @@
     "name": "外部消息转发",
     "description": "接收外部应用自定义消息并推送。",
     "labels": "消息通知",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/MsgNotify.png",
     "author": "KoWming",
     "level": 1,
     "release": true,
     "system_version": ">=3.0.0",
     "history": {
+      "v3.0.1": "修复无详情页时 get_page 返回 None 被宿主识别为已实现详情页，导致点击插件卡片显示「此插件没有详情页面」而非直接进入设置页面的问题。",
       "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 与 V3 消息契约（Message / MessageType / NotificationChannel），按需创建 NotificationHelper 而不再跨请求长期持有；两个 Webhook 接口显式声明 Response[None] 响应模型，兼容 Bearer、X-API-KEY 请求头与 URL 参数 apikey 鉴权并采用常量时间令牌比对；修复 Pydantic v2 下缺省 url 字段校验报错与并发请求共享匹配状态的竞争风险，兼容 V3 企业微信双模式并支持转发至其他已启用通知渠道。"
     }
   },
@@ -216,14 +217,99 @@
     "name": "直连模式",
     "description": "对指定域名的请求强制直连，绕过 MoviePilot 全局代理。",
     "labels": "网络",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/noproxy.png",
     "author": "KoWming",
     "level": 1,
     "release": true,
     "system_version": ">=3.0.0",
     "history": {
+      "v3.0.1": "修复无详情页时 get_page 返回 None 被宿主识别为已实现详情页，导致点击插件卡片显示「此插件没有详情页面」而非直接进入设置页面的问题。",
       "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口；异步直连与兼容回退补丁适配 V3 httpx2 传输层并保留实例级 HTTP/2、TLS 校验与重定向设置；修复默认 raise_exception=False 场景下异步请求错误被底层吞掉导致兼容模式无法回退系统代理的问题；同步直连与兼容回退在非流式请求结束后主动关闭临时 Session 释放连接池。"
+    }
+  },
+  "GroupChatZone": {
+    "name": "群聊区",
+    "description": "执行站点喊话、获取反馈、定时任务。",
+    "labels": "站点",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/Octopus.png",
+    "author": "KoWming,madrays",
+    "level": 2,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：本体与全部 13 个站点处理器改走稳定 SDK 入口，移除已淘汰的 pytz 改用标准库 ZoneInfo；浏览器仿真切换至 launch_browser_context 并支持附加 URL 参数，兼容 FlareSolverr；一次性执行与重试改交宿主调度 SDK，按需创建临时 SiteOper 而不再跨任务长期持有，通知类型切换为 MessageType，表单固定使用 VCronField。"
+    }
+  },
+  "ZTEHosts": {
+    "name": "中兴问天Hosts",
+    "description": "定时将本地Hosts同步至中兴问天路由自定义Hosts。",
+    "labels": "网络",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/ZTEHosts.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，移除已淘汰的 pytz；路由器登录抓取从 PlaywrightHelper 迁移至 launch_browser_context 隔离浏览器上下文；立即运行一次接入宿主调度 SDK，通知类型切换为 MessageType，表单固定使用 VCronField。"
+    }
+  },
+  "SpanelHelper": {
+    "name": "Sun-Panel助手",
+    "description": "同步MP中已启用的站点到Sun-Panel指定分组",
+    "labels": "工具",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/sun-panel.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，站点查询改为按需临时 SiteOper；立即运行一次接入宿主调度 SDK，通知类型切换为 MessageType，表单固定使用 VCronField；加固图标压缩包解压路径越界防护（Zip-Slip）与站点加入时间/流量数据空值容错。"
+    }
+  },
+  "ZhuqueHelper": {
+    "name": "朱雀助手",
+    "description": "技能释放、一键升级、获取执行记录。",
+    "labels": "站点",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/zhuquehelper.png",
+    "author": "KoWming",
+    "level": 2,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，站点查询改为按需临时 SiteOper；修复开启使用站点 Cookie 时将快照回写配置以及站点 Cookie 轮换后不更新的问题；立即运行一次改为宿主调度器异步触发不再阻塞请求，动态技能释放时间持久化并在任务退出后延迟重注册避免任务状态残留运行中；通知类型切换为 MessageType，表单固定使用 VCronField，修复单条或全零收益下趋势图坐标轴重合问题。"
+    }
+  },
+  "LuckyHelper": {
+    "name": "Lucky助手",
+    "description": "定时备份Lucky配置文件",
+    "labels": "备份",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/Lucky_B.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，移除已淘汰的 pytz 与私有调度器，立即运行一次接入宿主调度 SDK；通知类型切换为 MessageType，表单固定使用 VCronField 并优化深色模式文字可读性；净化备份文件名防止路径越界并提供兜底时间戳命名，仅开启 WebDAV 备份时改用独立临时目录避免污染宿主工作目录。"
+    }
+  },
+  "CloudflaresSubscribe": {
+    "name": "Cloudflare订阅",
+    "description": "自动订阅Cloudflare免费DNS服务，支持批量订阅管理。",
+    "labels": "网络",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/Cloudflare_C.png",
+    "author": "KoWming",
+    "level": 1,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：全部宿主导入改走稳定 SDK 入口，移除已淘汰的 pytz 与私有调度器，立即运行一次接入宿主调度 SDK 并同步复位内存开关状态；通知类型切换为 MessageType，表单固定使用 VCronField；IPv4/IPv6 校验改用标准库 ipaddress，单个订阅临时请求失败时保留上次有效订阅区块并完整保留 CustomHosts 其余配置字段。"
     }
   }
 }

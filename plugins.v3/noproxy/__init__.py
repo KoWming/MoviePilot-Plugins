@@ -66,7 +66,7 @@ class NoProxy(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/noproxy.png"
     # 插件版本
-    plugin_version = "3.0.0"
+    plugin_version = "3.0.1"
     # 插件作者
     plugin_author = "KoWming"
     # 作者主页
@@ -114,19 +114,19 @@ class NoProxy(_PluginBase):
     @staticmethod
     def get_command() -> List[Dict[str, Any]]:
         """获取命令。"""
-        return []
+        pass
 
     def get_page(self) -> Optional[List[dict]]:
         """详情页面。"""
-        return None
+        pass
 
     def get_api(self) -> List[Dict[str, Any]]:
         """获取 API。"""
-        return []
+        pass
 
     def get_service(self) -> List[Dict[str, Any]]:
         """获取公共服务。"""
-        return []
+        pass
 
     def stop_service(self) -> None:
         """停止插件服务，回滚所有已注入的补丁。"""

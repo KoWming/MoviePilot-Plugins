@@ -37,7 +37,7 @@ class MsgNotify(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/MsgNotify.png"
     # 插件版本
-    plugin_version = "3.0.0"
+    plugin_version = "3.0.1"
     # 插件作者
     plugin_author = "KoWming"
     # 作者主页
@@ -485,10 +485,10 @@ class MsgNotify(_PluginBase):
 
     @staticmethod
     def get_command() -> List[Dict[str, Any]]:
-        return []
+        pass
 
     def get_service(self) -> List[Dict[str, Any]]:
-        return []
+        pass
 
     def get_api(self) -> List[Dict[str, Any]]:
         """注册插件 Webhook API（兼容 Bearer JWT、X-API-KEY 请求头与 URL 参数 apikey）。"""
@@ -1211,7 +1211,7 @@ class MsgNotify(_PluginBase):
         }
 
     def get_page(self) -> Optional[List[dict]]:
-        return None
+        pass
 
     def stop_service(self) -> None:
         """退出插件。"""

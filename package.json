@@ -49,7 +49,8 @@
       "v1.1": "适配VCronField、修复显示异常。",
       "v1.0": "初始版本。"
     },
-    "v2": true
+    "v2": true,
+    "v3": false
   },
   "GroupChatZone": {
     "name": "群聊区",
@@ -60,6 +61,7 @@
     "author": "KoWming,madrays",
     "level": 2,
     "v2": true,
+    "v3": false,
     "release": true,
     "history": {
       "v2.3.4": "修复任务运行期间重建插件服务导致「设置 → 定时任务」进度永久停留在「运行中」的问题：reregister_plugin() 改为延迟到本次任务收尾之后再触发重建，并合并同一轮内的重复请求。",
@@ -82,6 +84,7 @@
     "author": "KoWming",
     "level": 2,
     "v2": true,
+    "v3": false,
     "release": true,
     "history": {
       "v1.3.3": "修复新版本MP无法显示数据详情页面的问题。",
@@ -104,6 +107,7 @@
     "author": "KoWming",
     "level": 2,
     "v2": true,
+    "v3": false,
     "release": true,
     "history": {
       "v1.0.5": "新增使用代理开关，新增定时框根据版本动态切换(V2版本使用VCronField组件,V1版本使用VTextField组件)。",
@@ -215,6 +219,7 @@
     "author": "KoWming",
     "level": 1,
     "v2": true,
+    "v3": false,
     "release": true,
     "history": {
       "v1.2": "修复站点卡片匹配逻辑，改用站点域名作为唯一标识避免删除重建后卡片错乱；新增卡片描述内容配置，支持写入加入时间、上传量、下载量，公开站点自动标注；同步时按加入时间排序；修复无效API调用导致的异常。PS：由于唯一标识变更，建议删除原有分组或使用新分组名称进行同步。",
@@ -249,6 +254,7 @@
     "author": "KoWming",
     "level": 1,
     "v2": true,
+    "v3": false,
     "release": true,
     "history": {
       "v1.0": "初始版本。"
