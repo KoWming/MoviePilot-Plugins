@@ -65,6 +65,7 @@
         "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/novahdfram.png",
         "author": "KoWming",
         "level": 2,
+        "v3": false,
         "release": true,
         "history": {
             "v1.0.2": "修复 MoviePilot 重启或更新后计划任务可能停止的问题。",
@@ -80,6 +81,7 @@
         "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/playletfram.png",
         "author": "KoWming",
         "level": 2,
+        "v3": false,
         "release": true,
         "history": {
             "v1.1.1": "修复 MoviePilot 重启或更新后计划任务可能停止的问题。",
@@ -100,6 +102,7 @@
         "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/siqi.png",
         "author": "KoWming",
         "level": 2,
+        "v3": false,
         "release": true,
         "history": {
             "v1.0.3": "优化自动化调度：按最早成熟时间动态安排收获与补种，Cron 仅作低频兜底；新增收获执行延迟设置。数据页改为缓存优先，手动刷新或操作完成后才同步站点；种子商店同步参数设置中的默认种子。",
@@ -151,6 +154,7 @@
         "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/skitfarm.png",
         "author": "KoWming",
         "level": 2,
+        "v3": false,
         "release": true,
         "history": {
             "v1.1.1": "修复 MoviePilot 重启或更新后计划任务可能停止的问题。",

@@ -57,5 +57,61 @@
     "history": {
       "v3.0.0": "迁移至 V3：腾讯视频、哔哩哔哩、CCTV、芒果TV、Bangumi 每日放送与咪咕视频改用 DDSRem-Dev 的 plugins.v3 实现，并新增聚合 LLL001a 的爱奇艺探索；媒体身份统一为 media_source 与原生 media_id，探索源登记与返回结果同源；数据源接口返回统一 Response 封套；各探索源配置与数据按模块前缀隔离，不再共用媒体身份缓存；探索源以普通模块挂载，事件、媒体识别与定时服务由聚合插件统一分派；腾讯视频、芒果TV 与爱奇艺筛选 UI 改为懒加载，避免插件初始化时串行请求；爱奇艺 Cookie 自动获取与定时刷新由宿主调度器执行。"
     }
+  },
+  "NovahdFram": {
+    "name": "Vue-魔力农场",
+    "description": "支持 NovaHD 魔力农场一键收获、种植、养殖，定时自动化任务。",
+    "labels": "站点",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/novahdfram.png",
+    "author": "KoWming",
+    "level": 2,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：Cookie 支持留空每次实时读取站点管理中的最新 Cookie，避免站点 Cookie 轮换后持续使用过期快照及回写污染配置；拦截登录页重定向与未登录空结构，修复 Cookie 失效时静默覆盖缓存并推送全 0 农场通知的问题；全部宿主导入改走稳定 SDK 入口，站点查询改为临时 Oper，接口与远程 Vue 组件统一适配 V3 响应合同。"
+    }
+  },
+  "SkitFarm": {
+    "name": "Vue-拾刻农场",
+    "description": "支持Skit站点一键收获、种植、养殖，定时自动化任务。",
+    "labels": "站点",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/skitfarm.png",
+    "author": "KoWming",
+    "level": 2,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：Cookie 支持留空每次实时读取站点管理中的最新 Cookie，避免站点 Cookie 轮换后持续使用过期快照及回写污染配置；拦截登录页重定向与未登录空结构，修复 Cookie 失效时静默覆盖缓存并推送全 0 农场通知的问题；全部宿主导入改走稳定 SDK 入口，站点查询改为临时 Oper，接口与远程 Vue 组件统一适配 V3 响应合同。"
+    }
+  },
+  "PlayletFram": {
+    "name": "Vue-开心农场",
+    "description": "支持PlayLet站点开心农场一键收获、种植、养殖，定时自动化任务。",
+    "labels": "站点",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/playletfram.png",
+    "author": "KoWming",
+    "level": 2,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：Cookie 支持留空每次实时读取站点管理中的最新 Cookie，移除留空 Cookie 时强制停用插件的限制，避免站点 Cookie 轮换后失效及快照污染配置；拦截登录页重定向与未登录空结构；动态智能调度改用标准库 ZoneInfo 与宿主调度 SDK；全部宿主导入改走稳定 SDK 入口，站点查询改为临时 Oper，接口与远程 Vue 组件统一适配 V3 响应合同。"
+    }
+  },
+  "SiqiFram": {
+    "name": "Vue-思齐农场",
+    "description": "农场管理、种植、收获、偷菜、点赞。",
+    "labels": "站点",
+    "version": "3.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/siqi.png",
+    "author": "KoWming",
+    "level": 2,
+    "release": true,
+    "system_version": ">=3.0.0",
+    "history": {
+      "v3.0.0": "迁移至 V3：修复留空自动读取站点 Cookie 时将快照写回内存导致站点 Cookie 轮换不生效及保存配置时污染配置的问题，补齐作物阶段图片代理与验证码识别请求的实时站点 Cookie 注入；拦截登录页重定向并明确标记任务同步异常；全部宿主导入改走稳定 SDK 入口，站点查询改为临时 Oper，全部 25 个接口与远程 Vue 组件统一适配 V3 响应合同，缓存未命中不再按业务失败处理。"
+    }
   }
 }
