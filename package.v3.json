@@ -13,19 +13,18 @@
       "v3.0.0": "迁移至 V3：使用稳定 SDK 入口；「立即运行一次」改由宿主调度器执行，不再自建调度器；站点查询改用临时 Oper，不跨任务长期持有；通知类型使用 MessageType；站点表单固定使用 VCronField。"
     }
   },
-  "LocalPluginInstall": {
-    "name": "本地插件安装",
-    "description": "上传本地ZIP插件包进行安装。",
+  "LocalPluginRepo": {
+    "name": "本地插件仓库扩展",
+    "description": "原生本地插件仓库扩展，上传安装、多仓管理、元数据编辑等实用功能。",
     "labels": "工具",
-    "version": "3.1.0",
-    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/LocalPluginInstall.png",
+    "version": "1.0.0",
+    "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/LocalPluginRepo.png",
     "author": "KoWming",
     "level": 1,
     "release": true,
     "system_version": ">=3.0.0",
     "history": {
-      "v3.1.0": "新增「本地插件仓库路径」配置项，留空则使用配置目录下的 plugin-repo：上传的插件包会按宿主的本地插件仓库布局写入该目录，自动维护仓库索引并把路径登记到 PLUGIN_LOCAL_REPO_PATHS，再交由宿主安装网关完成安装，装好后即建立本地来源，不再提示「需确认仓库」；本地仓库不可用时自动回落到直接安装。",
-      "v3.0.0": "迁移至 V3：安装收尾补上本体装载登记，修复装好后无法加载的问题；插件类识别改用 AST 解析，不再执行上传源码；解压拒绝越界成员；依赖只报告本插件声明的部分，改交宿主依赖服务，不再自行 pip；运行时插件目录改由宿主配置解析；页面改用宿主注入的前端客户端，不再把 API 令牌写进 JS。"
+      "v1.0.0": "全新重构（替代原 LocalPluginInstall）：基于 MoviePilot V3 原生本地插件仓库流程与 Vue 3 模块联邦全面重写；支持 .zip（平铺/单目录包裹/仓库切片）及单文件 .py 插件零执行沙箱 AST 预检、pyproject.toml 依赖解析与 Vue 联邦前端产物缺失拦截；新增多本地仓库登记/排序/安全删除与热重载目录监控联动、单插件元数据与 package.v3.json 全量双模编辑、SHA-256 目录树同步差异比对、宿主已装插件一键导入本地仓库与 Release ZIP 导出，以及支持自定义备注、星标锁定、跨插件批量删除和原生一致性恢复的多版本独立快照备份中心。"
     }
   },
   "GuangyaDisk": {

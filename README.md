@@ -2,7 +2,7 @@
 
 ![MoviePilot](https://img.shields.io/badge/MoviePilot-%3E%3D3.0.0-007ec6?logo=python&logoColor=white)
 ![Active Plugins](https://img.shields.io/badge/%E5%9C%A8%E7%BB%B4%E6%8A%A4%E6%8F%92%E4%BB%B6-24-2ea44f)
-![Archived Plugins](https://img.shields.io/badge/%E5%B7%B2%E5%BA%9F%E5%BC%83%E5%BD%92%E6%A1%A3-4-9e9e9e)
+![Archived Plugins](https://img.shields.io/badge/%E5%B7%B2%E5%BA%9F%E5%BC%83%E5%BD%92%E6%A1%A3-5-9e9e9e)
 ![License](https://img.shields.io/badge/License-MIT-f59e0b)
 
 MoviePilot 第三方个人维护插件库，提供站点辅助、网络监控、云盘存储、图床与工具同步等扩展功能。部分代码结构参考了开源社区项目，日常使用推荐优先选择 [MoviePilot 官方插件库](https://github.com/jxxghp/MoviePilot-Plugins)。
@@ -19,7 +19,7 @@ MoviePilot 第三方个人维护插件库，提供站点辅助、网络监控、
 | 3 | <img src="./icons/Octopus.png" width="18" height="18" align="absmiddle" /> **群聊区** | `GroupChatZone` | `v3.0.0` | 执行站点喊话、获取反馈、定时任务 | 站点 |
 | 4 | <img src="./icons/zhuquehelper.png" width="18" height="18" align="absmiddle" /> **朱雀助手** | `ZhuqueHelper` | `v3.0.0` | 技能释放、一键升级、获取执行记录 | 站点 |
 | 5 | <img src="./icons/Cloudflare_C.png" width="18" height="18" align="absmiddle" /> **Cloudflare订阅** | `CloudflaresSubscribe` | `v3.0.0` | 自动订阅Cloudflare免费DNS服务 | 网络 |
-| 6 | <img src="./icons/LocalPluginInstall.png" width="18" height="18" align="absmiddle" /> **本地插件安装** | `LocalPluginInstall` | `v3.1.0` | 上传本地 ZIP 插件包进行安装 | 工具 |
+| 6 | <img src="./icons/LocalPluginRepo.png" width="18" height="18" align="absmiddle" /> **本地插件仓库扩展** | `LocalPluginRepo` | `v1.0.0` | 原生本地插件仓库扩展，上传安装、多仓管理、元数据编辑等实用功能 | 工具 |
 | 7 | <img src="./icons/ZmedalRwd.png" width="18" height="18" align="absmiddle" /> **织梦勋章套装奖励** | `ZmedalRwd` | `v3.0.0` | 领取勋章套装奖励 | 站点 |
 | 8 | <img src="./icons/natdetect.png" width="18" height="18" align="absmiddle" /> **NAT类型检测** | `NATdetect` | `v3.0.0` | 检测MP所在环境的网络NAT类型 | 站点 |
 | 9 | <img src="./icons/ExploreServices.png" width="18" height="18" align="absmiddle" /> **探索服务聚合** | `ExploreServices` | `v3.0.1` | 统一管理和配置所有探索数据源插件 | 探索 |
@@ -397,25 +397,11 @@ MoviePilot 第三方个人维护插件库，提供站点辅助、网络监控、
 <summary><b>🛠️ 系统工具、存储、备份与探索</b>（共 7 个插件，点击展开详情与更新日志）</summary>
 
 <details>
-<summary><img src="./icons/LocalPluginInstall.png" width="16" height="16" align="absmiddle" /> <b>本地插件安装</b> <code>LocalPluginInstall</code> — <code>v3.1.0</code> · <i>上传本地 ZIP 插件包进行安装</i></summary>
+<summary><img src="./icons/LocalPluginRepo.png" width="16" height="16" align="absmiddle" /> <b>本地插件仓库扩展</b> <code>LocalPluginRepo</code> — <code>v1.0.0</code> · <i>原生本地插件仓库扩展，上传安装、多仓管理、元数据编辑等实用功能</i></summary>
 
-- **核心特点**：📦 支持本地ZIP包安装 · 🖥️ 简单的安装界面 · 🚀 快速插件部署 · 🛠️ 支持自定义插件包 · 🤖 智能依赖处理，自动检测并安装插件依赖 · 🗜️ 支持自动创建 ZIP 备份并跳过 `__pycache__` · ♻️ 支持安装失败后自动回滚恢复 · 🧰 支持从备份列表恢复安装与删除历史备份 · 🗂️ 支持按插件中文名分组展示备份并标记最新备份 · 🌙 支持拟态提示/确认弹窗与深色模式适配 · 🧩 支持 Vue 联邦插件 ZIP 结构安装
+- **核心特点**：📦 支持 `.zip`（平铺 / 单层包裹 / 仓库切片）与单文件 `.py` 插件拖拽上传 · 🛡️ 零执行沙箱解压、AST 静态预检、`pyproject.toml` 依赖解析与 Vue 前端产物完整性拦截 · 🚀 100% 经宿主原生本地插件仓库流程落盘安装，完整保留事务回滚与容器更新自愈 · 🗂️ 多本地插件仓库目录登记、初始化、优先级排序、安全删除与热重载监听联动 · 📝 支持单插件元数据可视化与 `package.v3.json` 全量源码双模编辑及 AST 批量补全 · 🔍 SHA-256 目录树实时比对同步状态 · 📥 支持宿主已安装插件一键导入本地仓库及一键导出标准 Release / 纯产物 ZIP · ⭐ 独立多版本调试快照中心（支持备注、星标锁定、跨插件批量删除与原生一致性恢复） · 🎨 Vue 3 模块联邦现代化响应式工作台
 - **V3 更新记录**：
-  - v3.1.0: 新增「本地插件仓库路径」配置项，留空则使用配置目录下的 plugin-repo：上传的插件包会按宿主的本地插件仓库布局写入该目录，自动维护仓库索引并把路径登记到 PLUGIN_LOCAL_REPO_PATHS，再交由宿主安装网关完成安装，装好后即建立本地来源，不再提示「需确认仓库」；本地仓库不可用时自动回落到直接安装。
-  - v3.0.0: 迁移至 V3：安装收尾补上本体装载登记，修复装好后无法加载的问题；插件类识别改用 AST 解析，不再执行上传源码；解压拒绝越界成员；依赖只报告本插件声明的部分，改交宿主依赖服务，不再自行 pip；运行时插件目录改由宿主配置解析；页面改用宿主注入的前端客户端，不再把 API 令牌写进 JS。
-
-  <details>
-  <summary>查看 V1 / V2 历史归档记录（7 条）</summary>
-
-  - v1.4.2: 修复 MoviePilot 容器更新或重构后本地插件未保留的问题
-  - v1.4.1: 限制本地 ZIP 插件包上传大小为 20 MB
-  - v1.4.0: 新增从备份恢复安装与备份删除功能，支持按插件中文名分组展示备份 ZIP、最新备份标签、单项折叠展开、拟态提示/确认弹窗、深色模式适配，并补充恢复功能说明与交互细节优化
-  - v1.3.0: 新增 ZIP 备份与备份保留份数设置，备份自动跳过 __pycache__ 并支持安装失败回滚；重构设置页和安装说明卡片，新增 Vue 联邦插件 ZIP 结构说明与安装支持
-  - v1.2: 新增智能依赖处理功能：自动检测并安装插件依赖，优化插件导入验证逻辑，改进错误提示信息
-  - v1.1: 优化插件性能，重构插件安装加载逻辑确保插件安装正确显示。新增插件安装前备份旧插件设置
-  - v1.0: 初始版本
-
-  </details>
+  - v1.0.0: 全新重构（替代原 LocalPluginInstall）：基于 MoviePilot V3 原生本地插件仓库流程与 Vue 3 模块联邦全面重写；支持 .zip（平铺/单目录包裹/仓库切片）及单文件 .py 插件零执行沙箱 AST 预检、pyproject.toml 依赖解析与 Vue 联邦前端产物缺失拦截；新增多本地仓库登记/排序/安全删除与热重载目录监控联动、单插件元数据与 package.v3.json 全量双模编辑、SHA-256 目录树同步差异比对、宿主已装插件一键导入本地仓库与 Release ZIP 导出，以及支持自定义备注、星标锁定、跨插件批量删除和原生一致性恢复的多版本独立快照备份中心。
 
 </details>
 
@@ -547,7 +533,7 @@ MoviePilot 第三方个人维护插件库，提供站点辅助、网络监控、
 - **问题反馈**：本库插件均为个人维护，使用异常请先检查站点 Cookie / 网络连通性，仍无法解决欢迎提交 Issue 或 Pull Request。
 - **开源许可**：本项目采用 MIT 许可证，详见 [LICENSE](LICENSE) 文件。
 
-## 🗄️ 已废弃插件（不再维护 · 4）
+## 🗄️ 已废弃插件（不再维护 · 5）
 
 | # | 插件名称 | 插件 ID | 归档版本 | 原功能简介 | 标签 |
 |:---:|---|---|:---:|---|---|
@@ -555,9 +541,10 @@ MoviePilot 第三方个人维护插件库，提供站点辅助、网络监控、
 | 26 | <img src="./icons/Medal.png" width="18" height="18" align="absmiddle" /> ~~勋章墙~~ | ~~`MedalWall`~~ | `v1.1` | 站点勋章购买提醒、统计、展示 | 站点 |
 | 27 | <img src="./icons/Vicomofarm.png" width="18" height="18" align="absmiddle" /> ~~Vue-象岛农场~~ | ~~`VicomoFarm`~~ | `v1.3.0` | 监听象岛农场相关信息，我在PT学卖菜 | 站点 |
 | 28 | <img src="./icons/magicfram.png" width="18" height="18" align="absmiddle" /> ~~Vue-好学农场~~ | ~~`MagicFram`~~ | `v1.0.5` | 支持一键收获、种植、养殖，定时自动化任务 | 站点 |
+| 29 | <img src="./icons/LocalPluginInstall.png" width="18" height="18" align="absmiddle" /> ~~本地插件安装~~ | ~~`LocalPluginInstall`~~ | `v3.1.0` | 上传本地 ZIP 插件包进行安装（已由 `LocalPluginRepo` 重构替代） | 工具 |
 
 <details>
-<summary>📜 查看已废弃插件历史归档说明（共 4 个）</summary>
+<summary>📜 查看已废弃插件历史归档说明（共 5 个）</summary>
 
 <details>
 <summary><img src="./icons/Vicomovs.png" width="16" height="16" align="absmiddle" /> <del>象岛传说竞技场 (VicomoVS)</del> — <code>v1.2.6</code> · 已废弃 · <i>象岛传说竞技场，对战boss</i></summary>
@@ -614,6 +601,23 @@ MoviePilot 第三方个人维护插件库，提供站点辅助、网络监控、
   - v1.0.2: 优化仓库排序方法、添加分页阅览。
   - v1.0.1: 优化页面UI显示。
   - v1.0.0: 初始版本。
+
+</details>
+
+<details>
+<summary><img src="./icons/LocalPluginInstall.png" width="16" height="16" align="absmiddle" /> <del>本地插件安装 (LocalPluginInstall)</del> — <code>v3.1.0</code> · 已废弃 · <i>上传本地 ZIP 插件包进行安装（已由 LocalPluginRepo 本地插件仓库扩展替代）</i></summary>
+
+- **归档说明**：该插件系 V1/V2 时期产物，已由面向 MoviePilot V3 原生本地插件仓库网关与 Vue 3 模块联邦全新重构的 **本地插件仓库扩展（`LocalPluginRepo`）** 正式替代；`plugins/localplugininstall` 仅作 V1/V2 历史存档保留。
+- **历史更新记录**：
+  - v3.1.0: 新增「本地插件仓库路径」配置项，支持写入本地插件仓库索引并交由宿主安装网关完成安装。
+  - v3.0.0: 迁移至 V3 基础兼容版本。
+  - v1.4.2: 修复 MoviePilot 容器更新或重构后本地插件未保留的问题。
+  - v1.4.1: 限制本地 ZIP 插件包上传大小为 20 MB。
+  - v1.4.0: 新增从备份恢复安装与备份删除功能。
+  - v1.3.0: 新增 ZIP 备份与备份保留份数设置，支持 Vue 联邦插件 ZIP 结构安装。
+  - v1.2: 新增智能依赖处理功能。
+  - v1.1: 优化插件性能，新增插件安装前备份旧插件设置。
+  - v1.0: 初始版本。
 
 </details>
 
