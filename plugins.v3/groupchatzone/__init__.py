@@ -50,7 +50,7 @@ class GroupChatZone(_PluginBase):
     # 插件图标
     plugin_icon = "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/Octopus.png"
     # 插件版本
-    plugin_version = "3.0.0"
+    plugin_version = "3.0.1"
     # 插件作者
     plugin_author = "KoWming,madrays"
     # 作者主页
@@ -868,12 +868,14 @@ class GroupChatZone(_PluginBase):
             len(site_results) == 0 and daily_bonus_result is not None and lottery_result is not None
         )
 
+        bonus_text = ""
+        if daily_bonus_result:
+            icon = "✅" if daily_bonus_result["success"] else "⚠️"
+            bonus_text = f"{icon} {daily_bonus_result['message']}\n"
+
         if only_daily_bonus and daily_bonus_result is not None:
             title = "🐸青蛙每日福利购买报告"
-            if daily_bonus_result["success"]:
-                notification_text = "✅ 购买成功\n📝 详情: 消耗1蝌蚪，获得1000蝌蚪。\n"
-            else:
-                notification_text = f"❌ 购买失败\n📝 原因: {daily_bonus_result['message']}\n"
+            notification_text = bonus_text
             notification_text += f"\n\n⏱️ {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(time.time()))}"
         elif only_lottery and lottery_result is not None:
             title = "🎰LongPT每日抽奖报告"
@@ -885,10 +887,7 @@ class GroupChatZone(_PluginBase):
         elif both_tasks and daily_bonus_result is not None and lottery_result is not None:
             title = "🎁每日任务报告"
             notification_text = "🐸 青蛙每日福利购买:\n"
-            if daily_bonus_result["success"]:
-                notification_text += "  ✅ 购买成功\n  📝 详情: 消耗1蝌蚪，获得1000蝌蚪。\n"
-            else:
-                notification_text += f"  ❌ 购买失败\n  📝 原因: {daily_bonus_result['message']}\n"
+            notification_text += "  " + bonus_text
             notification_text += "\n🎰 LongPT每日抽奖:\n"
             if lottery_result["success"]:
                 notification_text += f"  ✅ 成功参加\n  📝 详情: {lottery_result['message']}\n"
@@ -969,10 +968,7 @@ class GroupChatZone(_PluginBase):
 
                     if "青蛙" in site_name and daily_bonus_result:
                         notification_text += "\n━━━━━━━━━━━━━━━━━\n\n🎁 每日福利购买状态:\n"
-                        if daily_bonus_result["success"]:
-                            notification_text += "  ✅ 购买成功\n  📝 详情: 消耗1蝌蚪，获得1000蝌蚪。\n"
-                        else:
-                            notification_text += f"  ❌ 购买失败\n  📝 原因: {daily_bonus_result['message']}\n"
+                        notification_text += "  " + bonus_text
 
                     if "LongPT" in site_name and lottery_result:
                         notification_text += "\n━━━━━━━━━━━━━━━━━\n\n🎰 每日抽奖状态:\n"

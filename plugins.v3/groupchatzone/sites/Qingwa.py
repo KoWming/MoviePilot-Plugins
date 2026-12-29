@@ -2,6 +2,8 @@ from typing import Dict, Optional, Tuple
 from urllib.parse import urljoin
 
 from lxml import etree
+from requests import RequestException
+from requests.adapters import HTTPAdapter
 
 from app.sdk.logging import logger
 from app.sdk.utilities import StringUtils
@@ -12,9 +14,18 @@ class QingwaHandler(ISiteHandler):
     """
     青蛙站点处理类
     """
-    
+
+    _DAILY_BONUS = {
+        "id": 28, "name": "每日福利：1000蝌蚪",
+        "a_type": "bonus", "a_amount": 1, "b_type": "bonus", "b_amount": 1000,
+        "limit_amount": 1, "limit_duration": 1,
+    }
+
     def __init__(self, site_info: dict):
         super().__init__(site_info)
+        # 基类允许重试 POST。只对兑换接口禁用重试，保留查询和喊话原有策略。
+        self.exchange_url = urljoin(self.site_url, "/api/bonus-shop/exchange")
+        self.session.mount(self.exchange_url, HTTPAdapter(max_retries=0))
         self.shoutbox_url = urljoin(self.site_url, "/shoutbox.php")
         
     def match(self) -> bool:
@@ -117,44 +128,65 @@ class QingwaHandler(ISiteHandler):
             logger.error(f"获取站点 {site_name} 的用户信息失败: {str(e)}")
             return None
 
+    def _daily_bonus_remaining(self) -> int:
+        """校验福利商品并读取本账号剩余次数。limit_amount 是规则，limit 是余量。"""
+        response = self.session.get(
+            urljoin(self.site_url, "/api/bonus-shop/getItems"),
+            timeout=30, allow_redirects=False,
+        )
+        if response.status_code != 200:
+            raise ValueError("商城请求失败")
+        items = response.json()
+        if not isinstance(items, list):
+            raise ValueError("商城数据异常")
+        matches = [
+            item for item in items
+            if isinstance(item, dict) and item.get("id") == self._DAILY_BONUS["id"]
+        ]
+        if len(matches) != 1:
+            raise ValueError("未找到唯一的每日福利商品")
+        item = matches[0]
+        if any(type(item.get(k)) is not type(v) or item[k] != v for k, v in self._DAILY_BONUS.items()):
+            raise ValueError("商品或兑换规则已变更")
+        remaining = item.get("limit")
+        if type(remaining) is not int or remaining not in (0, 1):
+            raise ValueError("剩余次数异常")
+        if remaining and (type(item.get("stock")) is not int or item["stock"] <= 0):
+            raise ValueError("库存不足或异常")
+        return remaining
+
     def buy_daily_bonus(self) -> Tuple[bool, str]:
-        """
-        购买每日福利：1000蝌蚪
-        :return: (是否成功, 消息)
-        """
+        """单次提交，遇到超时或响应异常只回查商城。"""
         try:
-            # 每日福利商品ID为28
-            item_id = 28
-            amount = 1
-            
-            # 构建购买请求数据
-            data = {
-                'id': item_id,
-                'amount': amount
-            }
-            
-            # 发送购买请求
+            remaining = self._daily_bonus_remaining()
+        except (RequestException, ValueError) as exc:
+            logger.warning(f"青蛙每日福利查询失败，跳过购买：{type(exc).__name__}")
+            return False, "无法确认商品、库存或剩余次数，未提交购买"
+        if not remaining:
+            logger.info("青蛙每日福利今日已领取，跳过购买")
+            return True, "今日已领取，未重复购买"
+
+        accepted = False
+        try:
             response = self.session.post(
-                urljoin(self.site_url, "/api/bonus-shop/exchange"),
-                data=data,
-                timeout=30
+                self.exchange_url, data={"id": self._DAILY_BONUS["id"], "amount": 1},
+                timeout=30, allow_redirects=False,
             )
-            
             if response.status_code == 200:
                 result = response.json()
-                if result.get('success'):
-                    logger.info(f"青蛙每日福利购买成功: {result.get('msg', '')}")
-                    return True, result.get('msg', '购买成功')
-                else:
-                    error_msg = result.get('msg', '购买失败')
-                    logger.warning(f"青蛙每日福利购买失败: {error_msg}")
-                    return False, error_msg
-            else:
-                error_msg = f"请求失败，状态码: {response.status_code}"
-                logger.error(f"青蛙每日福利购买请求失败: {error_msg}")
-                return False, error_msg
-                
-        except Exception as e:
-            error_msg = f"购买每日福利时发生异常: {str(e)}"
-            logger.error(error_msg)
-            return False, error_msg
+                accepted = isinstance(result, dict) and result.get("success") is True
+        except (RequestException, ValueError) as exc:
+            logger.warning(f"青蛙每日福利提交响应异常，仅回查剩余次数：{type(exc).__name__}")
+
+        try:
+            if self._daily_bonus_remaining() == 0:
+                if accepted:
+                    logger.info("青蛙每日福利购买成功")
+                    return True, "购买成功，消耗1蝌蚪，获得1000蝌蚪"
+                logger.warning("青蛙每日福利额度已用完，本次购买结果未确认")
+                return False, "今日额度已用完，本次购买结果未确认，未重试"
+        except (RequestException, ValueError) as exc:
+            logger.warning(f"青蛙每日福利回查失败：{type(exc).__name__}")
+
+        logger.warning("青蛙每日福利购买结果未确认，未重试")
+        return False, "购买结果未确认，请核对商城，未重复提交"
