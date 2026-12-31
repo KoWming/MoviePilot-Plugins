@@ -246,13 +246,14 @@
     "name": "群聊区",
     "description": "执行站点喊话、获取反馈、定时任务。",
     "labels": "站点",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "icon": "https://raw.githubusercontent.com/KoWming/MoviePilot-Plugins/main/icons/Octopus.png",
     "author": "KoWming,madrays",
     "level": 2,
     "release": true,
     "system_version": ">=3.0.0",
     "history": {
+      "v3.0.1": "青蛙每日福利购买前核对商品、库存和剩余次数，已领跳过，提交后只回查不重发，通知区分本次购买与已领。",
       "v3.0.0": "迁移至 V3：本体与全部 13 个站点处理器改走稳定 SDK 入口，移除已淘汰的 pytz 改用标准库 ZoneInfo；浏览器仿真切换至 launch_browser_context 并支持附加 URL 参数，兼容 FlareSolverr；一次性执行与重试改交宿主调度 SDK，按需创建临时 SiteOper 而不再跨任务长期持有，通知类型切换为 MessageType，表单固定使用 VCronField。"
     }
   },
